@@ -1,0 +1,16 @@
+{
+  "name": "Reino de Estrellas",
+  "short_name": "Reino",
+  "description": "Juegos por voz para aprender vocabulario, lectura y matemática (5 a 10 años).",
+  "lang": "es",
+  "start_url": "./#inicio",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#12122e",
+  "theme_color": "#16163a",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

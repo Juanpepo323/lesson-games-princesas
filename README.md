@@ -8,7 +8,19 @@ Juegos de aprendizaje por voz para chicas y chicos de 5 a 10 años, en castellan
 
 Cada juego tiene 8 etapas con 20 tarjetas por etapa e idioma, más repaso y dificultad que se adapta. Las estrellas se gastan en el vestidor (Luna, Mila y Sol); se empieza con el vestido remendado. No hay dinero real.
 
-## Abrirlo en tu computadora
+## Jugar en el celular (Android o iPhone)
+
+No hay que instalar nada aparte del juego:
+
+1. Abrí **https://juanpepo323.github.io/lesson-games-princesas/** en Chrome (Android) o Safari (iPhone).
+2. Para tenerlo como app: en Android, menú ⋮ → «Agregar a pantalla principal» o «Instalar app»; en iPhone, botón Compartir → «Agregar a inicio». Queda con ícono y se abre a pantalla completa.
+3. La primera vez el navegador pide permiso para el micrófono.
+
+La web se publica sola en GitHub Pages con cada cambio en `main` (`.github/workflows/pages.yml`). Para que funcione, el repositorio tiene que ser público y en Settings → Pages → «Source» tiene que estar elegido **GitHub Actions**.
+
+El reconocimiento local descarga unos 80 MB la primera vez (conviene wifi) y en celulares puede ser lento: falta medirlo. Si tarda demasiado, en la Zona adulta se puede elegir el reconocimiento del navegador (envía el audio a Google o Apple).
+
+## Abrirlo en tu computadora (para desarrollo o pruebas)
 
 Necesitás **Node.js 22 o más nuevo** (https://nodejs.org, versión LTS) y **Git**.
 
@@ -30,7 +42,7 @@ npm start
 
 Después abrí **http://127.0.0.1:8787/** en Chrome o Edge. `npm start` compila y deja el servidor andando hasta que cierres la ventana o aprietes Ctrl+C. La próxima vez alcanza con `npm start`.
 
-- El micrófono funciona en `127.0.0.1`/`localhost` sin https. Desde otro equipo o un celular hace falta https (ver `docs/DESPLIEGUE.md`).
+- El micrófono funciona en `127.0.0.1`/`localhost` sin https. Desde otro equipo o un celular hace falta https: usar el enlace de GitHub Pages.
 - La primera vez que se juega con voz, el reconocimiento local (Whisper base, ~80 MB) **se descarga de Hugging Face** y queda guardado en el navegador. Necesita internet esa primera vez; no se promete funcionamiento sin conexión.
 - Si el modelo local no carga, la pantalla ofrece «Usar el reconocimiento del navegador» (Chrome/Edge, que envía el audio al servicio del fabricante) o «Responder escribiendo».
 - La **Zona adulta** (abajo en el inicio) tiene la prueba de micrófono, el motor de voz, perfiles, exportar/importar y cómo traer el progreso de la versión anterior.

@@ -6,7 +6,17 @@
 
 `npm start` compila y sirve en http://127.0.0.1:8787/. Escucha solo en la computadora. Para verlo desde otro equipo de la red: `HOST=0.0.0.0 npm run serve`. Ojo: sin https, el celular no va a dar permiso de micrófono.
 
-## Hosting estático con https
+## GitHub Pages (publicación actual)
+
+El workflow `.github/workflows/pages.yml` corre las pruebas, compila y publica `dist/` en https://juanpepo323.github.io/lesson-games-princesas/ con cada push a `main`. Requisitos, una sola vez:
+
+1. Settings → General → «Change visibility» → Public (en la cuenta gratuita, Pages necesita un repositorio público).
+2. Settings → Pages → «Build and deployment» → Source: **GitHub Actions**.
+3. Actions → «Publicar en GitHub Pages» → «Run workflow» (o cualquier push a `main`).
+
+Es una dirección distinta del sitio original, que no se toca. El progreso no pasa solo de una dirección a otra: ver `MIGRACION.md`.
+
+## Otro hosting estático con https
 
 El juego funciona sin servidor propio con el reconocimiento local o el del navegador:
 
