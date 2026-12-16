@@ -178,3 +178,20 @@ describe('exportar / importar', () => {
     expect(checksum('abc')).toHaveLength(8);
   });
 });
+
+describe('traer guardado pegado desde otra dirección web', () => {
+  it('crea un perfil nuevo con el saldo y las compras de la versión anterior, sin pisar el actual', async () => {
+    const store = new GameStore(new MemoryBackend());
+    await store.load();
+    const before = store.profile.id;
+    const r = await store.importLegacyText(JSON.stringify(LEGACY_PLAYER)); // como lo copia la consola: string entre comillas
+    expect(r.ok).toBe(true);
+    expect(store.profile.id).not.toBe(before);
+    expect(store.profile.owned.pink).toBeTruthy();
+    expect(store.profile.outfits.luna.dress).toBe('lilac');
+    expect(starBalance(store.profile)).toBe(13 + 4 + 24 + 2 - 4 - 4 - 6);
+    expect(Object.keys(store.state.profiles)).toContain(before);
+    const bad = await store.importLegacyText('{"hola":1}');
+    expect(bad.ok).toBe(false);
+  });
+});

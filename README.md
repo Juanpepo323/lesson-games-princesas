@@ -1,0 +1,69 @@
+# Reino de Estrellas V2 (lesson games princesas)
+
+Juegos de aprendizaje por voz para chicas y chicos de 5 a 10 años, en castellano (es-AR) e inglés (en-US):
+
+- **¿Qué ves?** Nombrar dibujos: de animales y objetos a categorías, colores, cantidades, dos elementos y acciones.
+- **Leé en voz alta.** De sílabas a palabras, grupos consonánticos, minúsculas, frases y oraciones.
+- **Hacé la cuenta.** Conteo, sumas y restas, decenas y llevadas, grupos, reparto y problemas de dos pasos.
+
+Cada juego tiene 8 etapas con 20 tarjetas por etapa e idioma, más repaso y dificultad que se adapta. Las estrellas se gastan en el vestidor (Luna, Mila y Sol); se empieza con el vestido remendado. No hay dinero real.
+
+## Abrirlo en tu computadora
+
+Necesitás **Node.js 22 o más nuevo** (https://nodejs.org, versión LTS) y **Git**.
+
+```bash
+git clone https://github.com/Juanpepo323/lesson-games-princesas.git
+```
+
+```bash
+cd lesson-games-princesas
+```
+
+```bash
+npm install
+```
+
+```bash
+npm start
+```
+
+Después abrí **http://127.0.0.1:8787/** en Chrome o Edge. `npm start` compila y deja el servidor andando hasta que cierres la ventana o aprietes Ctrl+C. La próxima vez alcanza con `npm start`.
+
+- El micrófono funciona en `127.0.0.1`/`localhost` sin https. Desde otro equipo o un celular hace falta https (ver `docs/DESPLIEGUE.md`).
+- La primera vez que se juega con voz, el reconocimiento local (Whisper base, ~80 MB) **se descarga de Hugging Face** y queda guardado en el navegador. Necesita internet esa primera vez; no se promete funcionamiento sin conexión.
+- Si el modelo local no carga, la pantalla ofrece «Usar el reconocimiento del navegador» (Chrome/Edge, que envía el audio al servicio del fabricante) o «Responder escribiendo».
+- La **Zona adulta** (abajo en el inicio) tiene la prueba de micrófono, el motor de voz, perfiles, exportar/importar y cómo traer el progreso de la versión anterior.
+
+Qué probar con la familia: `docs/CHECKLIST_FAMILIA.md`.
+
+## Scripts
+
+| Comando | Qué hace |
+| --- | --- |
+| `npm start` | Compila y sirve la web en http://127.0.0.1:8787/ |
+| `npm run dev` | Modo desarrollo con recarga (http://localhost:5173/) |
+| `npm run build` | Chequeo de tipos + build en `dist/` |
+| `npm run serve` | Sirve `dist/` y la API (`/api/health`, `/api/transcribe`) |
+| `npm test` | Pruebas unitarias y de flujo (Vitest) |
+| `npm run test:e2e` | Prueba en Chromium real con micrófono falso (requiere `npm run build` y Playwright) |
+| `npm run bench:models` | Descarga Silero VAD v6.3 (verificado por hash) para el banco |
+| `npm run bench:synth` | Genera el corpus sintético (requiere `espeak-ng` y `ffmpeg`) |
+| `npm run bench -- --asr none` | Compara captura/evaluación base≈ vs V2; `--asr whisper-base` agrega transcripción real |
+
+## Stack
+
+TypeScript + React 19 + Vite. Sin framework de estado: `GameStore` (localStorage con bloqueo y respaldo en memoria). Voz: captura propia (AudioWorklet → 16 kHz), VAD de energía en banda de voz, Whisper con Transformers.js 4.3.2 en un worker (WebGPU si hay, si no WASM), Web Speech como alternativa y un adaptador de servidor opcional. Servidor: Node sin dependencias (`server/`).
+
+## Documentación
+
+- `docs/DIAGNOSTICO.md`: qué había en la base y qué fallaba, con prioridades.
+- `docs/ARQUITECTURA_VOZ.md`: máquina de estados, captura, VAD, motores y reglas de evaluación (el 70 %).
+- `docs/INFORME_VOZ.md`: resultados medidos, tamaños de muestra y lo que **no** se pudo ejecutar.
+- `docs/MIGRACION.md`: cómo se conserva el progreso y el inventario de la versión anterior.
+- `docs/DESPLIEGUE.md`: publicar con https y el reconocimiento por servidor (`.env.example`).
+- `docs/CHECKLIST_FAMILIA.md`: lista de prueba manual y problemas pendientes.
+
+## Licencias de terceros
+
+Dependencias npm con sus licencias (ver `node_modules/*/LICENSE`). Modelos que **no** se incluyen en el repositorio y se descargan al usarlos: Whisper (OpenAI, MIT) en su conversión ONNX de Xenova/onnx-community; Silero VAD (MIT, solo para el banco).

@@ -164,6 +164,33 @@ export class GameStore {
     return JSON.stringify({ format: 'reino-estrellas-export', version: SAVE_VERSION, exportedAt: new Date().toISOString(), checksum: checksum(body), data: JSON.parse(body) }, null, 2);
   }
 
+  /**
+   * Trae el guardado de la versión anterior (clave loro-club/jugador/v2) copiado desde OTRA dirección web.
+   * Se agrega como un perfil nuevo (no pisa nada) y se guarda una copia literal de lo pegado.
+   */
+  async importLegacyText(text: string): Promise<{ ok: true; notes: string[] } | { ok: false; error: string }> {
+    let raw = text.trim();
+    // Se acepta tanto el valor solo como un JSON entre comillas (lo que copia la consola del navegador).
+    try { const v = JSON.parse(raw); if (typeof v === 'string') raw = v; } catch { return { ok: false, error: 'Lo pegado no es JSON.' }; }
+    let obj: unknown;
+    try { obj = JSON.parse(raw); } catch { return { ok: false, error: 'Lo pegado no es JSON.' }; }
+    const o = obj as Record<string, unknown> | null;
+    if (!o || typeof o !== 'object' || Array.isArray(o) || !('progress' in o || 'owned' in o || 'outfits' in o)) {
+      return { ok: false, error: 'No parece el guardado de la versión anterior (falta progress/owned/outfits).' };
+    }
+    const m = migrateLegacy({ player: raw });
+    const migrated = Object.values(m.save.profiles)[0];
+    if (!m.migrated || !migrated) return { ok: false, error: 'No se pudo leer el guardado anterior.' };
+    await this.backend.set(`${BACKUP_PREFIX}pegado-${Date.now()}`, raw);
+    await this.update((s) => {
+      const p = { ...migrated, id: newProfile().id, name: 'Versión anterior', createdAt: Date.now() };
+      s.profiles[p.id] = p;
+      s.activeProfile = p.id;
+      s.migratedFrom = { source: 'loro-club/jugador/v2 (pegado)', at: Date.now(), notes: m.notes };
+    });
+    return { ok: true, notes: m.notes };
+  }
+
   async importText(text: string): Promise<{ ok: true } | { ok: false; error: string }> {
     let parsed: unknown;
     try { parsed = JSON.parse(text); } catch { return { ok: false, error: 'El archivo no es JSON.' }; }

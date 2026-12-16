@@ -42,6 +42,7 @@ export function Adults({ go }: { go: (p: string) => void }) {
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 2000);
   };
+  const [legacyText, setLegacyText] = useState('');
   const importFile = async (f: File | undefined) => {
     if (!f) return;
     if (!confirm('Importar reemplaza el progreso de este navegador (se guarda una copia de respaldo). ¿Seguir?')) return;
@@ -188,6 +189,20 @@ export function Adults({ go }: { go: (p: string) => void }) {
           <label className="btn">Importar…<input type="file" accept="application/json" hidden onChange={(e) => importFile(e.target.files?.[0])} /></label>
         </div>
         {importMsg && <p role="status">{importMsg}</p>}
+        <details>
+          <summary>Traer el progreso de la versión anterior (otra dirección web)</summary>
+          <ol className="small">
+            <li>En la computadora, abrí la versión anterior del juego en Chrome o Edge.</li>
+            <li>Apretá F12, elegí la pestaña «Console» y escribí: <code>copy(localStorage.getItem('loro-club/jugador/v2'))</code> y Enter.</li>
+            <li>Volvé acá, pegá (Ctrl+V) en el cuadro y tocá «Traer». Se crea un perfil «Versión anterior» con sus estrellas y compras; no se borra nada.</li>
+          </ol>
+          <textarea value={legacyText} onChange={(e) => setLegacyText(e.target.value)} rows={4} style={{ width: '100%' }} aria-label="Guardado de la versión anterior" />
+          <button className="btn" disabled={!legacyText.trim()} onClick={async () => {
+            const r = await store.importLegacyText(legacyText);
+            setImportMsg(r.ok ? `Listo: se creó el perfil «Versión anterior».${r.notes.length ? ` Notas: ${r.notes.join(' ')}` : ''}` : r.error);
+            if (r.ok) setLegacyText('');
+          }}>Traer</button>
+        </details>
         {save.migratedFrom && (
           <details>
             <summary>Migración desde la versión anterior</summary>
