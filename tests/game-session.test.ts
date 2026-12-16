@@ -25,6 +25,7 @@ async function setup(items: Item[], lang: 'es' | 'en' = 'es') {
   const session = new GameSession(items[0].game, lang, items, {
     controller,
     narrationOn: () => true,
+    feedbackMinMs: 0,
     persist: async (rec) => {
       persisted.push(rec);
       let out!: ReturnType<typeof recordAttempt>;

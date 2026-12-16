@@ -47,6 +47,8 @@ export interface GameSessionDeps {
   persist: (rec: AttemptRecord) => Promise<AttemptOutcome>;
   onFinish?: () => Promise<void> | void;
   narrationOn: () => boolean;
+  /** Tiempo mínimo que la devolución queda en pantalla (ms). */
+  feedbackMinMs?: number;
 }
 
 export function segmenterFor(item: Item): SegmenterConfig {
@@ -169,7 +171,7 @@ export class GameSession {
     const ctl = this.deps.controller;
     if (solved) {
       const isLast = this.view.index >= this.items.length - 1;
-      await ctl.feedback(this.deps.narrationOn() ? this.view.feedback!.text : null, isLast ? 'finish' : 'wait-question');
+      await ctl.feedback(this.deps.narrationOn() ? this.view.feedback!.text : null, isLast ? 'finish' : 'wait-question', null, this.deps.feedbackMinMs ?? 1300);
       if (isLast) { this.set({ finished: true }); await this.deps.onFinish?.(); } else this.advance();
       return;
     }
@@ -179,7 +181,7 @@ export class GameSession {
       return;
     }
     const speak = this.deps.narrationOn() ? this.view.feedback!.text : null;
-    await ctl.feedback(speak, 'retry', this.deps.narrationOn() ? retryNarration(this.lang) : null);
+    await ctl.feedback(speak, 'retry', this.deps.narrationOn() ? retryNarration(this.lang) : null, this.deps.feedbackMinMs ?? 1300);
   }
 
   private advance() {

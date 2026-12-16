@@ -117,8 +117,9 @@ export function transition(c: SessionCtx, e: SessionEvent): { ctx: SessionCtx; e
       return { ctx: n, effects: fx };
     }
     case 'ENGINE_FAILED':
-      fx.push({ type: 'disarm' });
-      return { ctx: { ...c, engineReady: false, phase: 'error', error: { code: e.code, recoverable: true } }, effects: fx };
+      // Sin motor no se escucha: se suelta el micrófono (se apaga el indicador) y «Reintentar» lo vuelve a abrir.
+      fx.push({ type: 'disarm' }, { type: 'release-mic' });
+      return { ctx: { ...c, engineReady: false, micOpen: false, audioFlowing: false, phase: 'error', error: { code: e.code, recoverable: true } }, effects: fx };
     case 'AUDIO_FLOWING': {
       const n = { ...c, audioFlowing: true };
       if (c.phase === 'warming-up' || c.phase === 'loading-model') return { ctx: maybeReady(n, fx), effects: fx };
@@ -223,7 +224,7 @@ export const PHASE_LABEL: Record<Phase, string> = {
   ready: 'Te escucho',
   capturing: 'Te escucho…',
   processing: 'Pensando…',
-  feedback: '',
+  feedback: 'Resultado',
   paused: 'En pausa',
   error: 'Algo no funcionó',
   completed: '¡Terminamos!',

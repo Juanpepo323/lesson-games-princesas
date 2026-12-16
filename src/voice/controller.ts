@@ -128,10 +128,14 @@ export class SessionController {
     return this.ctx.phase === 'processing' ? this.ctx.attemptId : null;
   }
   /** La UI terminó de evaluar: habla la devolución y continúa. */
-  async feedback(text: string | null, next: 'retry' | 'wait-question' | 'finish', retryNarration?: string | null) {
+  async feedback(text: string | null, next: 'retry' | 'wait-question' | 'finish', retryNarration?: string | null, minVisibleMs = 0) {
     if (this.ctx.phase !== 'feedback') return;
     const token = ++this.narrationToken;
+    const t0 = this.now();
     if (text) { await this.deps.narrator.speak(text, this.lang).catch(() => undefined); this.lastNarrationEnd = this.now(); }
+    // Sin voz (silenciado) la devolución igual queda visible un momento: si no, parpadea y no se ve.
+    const left = minVisibleMs - (this.now() - t0);
+    if (left > 0) await new Promise((r) => setTimeout(r, left));
     if (token !== this.narrationToken || this.ctx.phase !== 'feedback') return;
     this.dispatch({ type: 'FEEDBACK_DONE', next, retryNarration });
   }
@@ -171,12 +175,16 @@ export class SessionController {
     this.framesSeen = 0; this.nonZeroFrames = 0;
     try {
       const { settings } = await this.deps.input.open(this.deps.micProfile, (frame) => this.onFrame(frame));
-      if (this.ctx.phase === 'completed' || this.ctx.sessionId !== sessionAtOpen) { this.deps.input.close(); return; }
+      // Si mientras se abría el micrófono el motor falló (error en pantalla), o la sesión terminó, se suelta.
+      if (this.ctx.phase === 'completed' || this.ctx.phase === 'error' || this.ctx.sessionId !== sessionAtOpen) { this.deps.input.close(); return; }
       this.settings = settings;
       this.dispatch({ type: 'MIC_GRANTED' });
       if (this.deps.engine.kind === 'streaming') this.dispatch({ type: 'AUDIO_FLOWING' });
     } catch (e) {
-      this.dispatch({ type: 'MIC_DENIED', code: errCode(e) });
+      const code = errCode(e);
+      // Apertura cancelada a propósito (salida o error del motor ya mostrado): no tapar el error real.
+      if (code === 'aborted' || (this.ctx.phase === 'error' && this.ctx.error)) return;
+      this.dispatch({ type: 'MIC_DENIED', code });
     }
   }
 

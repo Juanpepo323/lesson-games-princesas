@@ -213,3 +213,5 @@ button, input, select { font: inherit; }
   .card { min-height: 260px; }
 }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+.mv.count .obj { font-size: clamp(2.6rem, 11vw, 3.6rem); }
+.mv.count .objs { max-width: 360px; gap: 10px; }

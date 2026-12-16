@@ -22,7 +22,7 @@ function Base10({ n }: { n: number }) {
 
 export function MathVisualView({ v }: { v: MathVisual }) {
   switch (v.type) {
-    case 'count': return <div className="mv grid-wrap"><Objects emoji={v.emoji} n={v.n} /></div>;
+    case 'count': return <div className="mv grid-wrap count"><Objects emoji={v.emoji} n={v.n} /></div>;
     case 'add': return <div className="mv"><Objects emoji={v.emoji} n={v.a} /><span className="op">+</span><Objects emoji={v.emoji} n={v.b} /></div>;
     // Resta: se muestran todas y se tachan las que se quitan (la cantidad visible es la correcta).
     case 'sub': return <div className="mv"><Objects emoji={v.emoji} n={v.a} crossedFrom={v.a - v.b} /></div>;

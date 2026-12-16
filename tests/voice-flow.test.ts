@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { SessionController } from '../src/voice/controller';
 import { SEGMENTER_PROFILES } from '../src/voice/vad';
 import type { AttemptResult } from '../src/voice/types';
-import { FakeInput, FakeNarrator, FakeTranscriber, FakeVAD, flush } from './helpers/fakes';
+import { Deferred, FakeInput, FakeNarrator, FakeTranscriber, FakeVAD, flush } from './helpers/fakes';
 
 function setup(opts: { deny?: string } = {}) {
   const input = new FakeInput();
@@ -167,5 +167,32 @@ describe('flujo de voz (dobles)', () => {
     s.ctl.pause();
     s.engine.answer(0, 'elefante'); await flush();
     expect(s.results).toHaveLength(0);
+  });
+
+  it('el motor falla mientras el micrófono todavía se abre: se ve el error del motor y el micrófono queda cerrado (regresión e2e)', async () => {
+    const s = setup();
+    s.input.openGate = new Deferred<void>();
+    s.ctl.ask('q1', 'Mirá el dibujo.');
+    s.ctl.start('es');
+    await flush();
+    s.engine.prepareDeferred.reject(Object.assign(new Error('sin proveedor'), { code: 'not-configured' }));
+    await flush();
+    expect(s.ctl.state.phase).toBe('error');
+    expect(s.ctl.state.error?.code).toBe('not-configured');
+    s.input.openGate.resolve();
+    await flush();
+    expect(s.ctl.state.error?.code).toBe('not-configured');
+    expect(s.input.closed).toBeGreaterThan(0);
+    expect(s.input.onFrame).toBeNull();
+    // «Reintentar» vuelve a abrir el micrófono y a preparar el motor.
+    s.input.openGate = null;
+    s.engine.prepareDeferred = new Deferred<void>();
+    s.ctl.retry();
+    await flush();
+    expect(s.input.opened).toBe(2);
+    s.input.push('silence', 5);
+    s.engine.prepareDeferred.resolve();
+    await flush();
+    expect(s.ctl.state.phase).toBe('narrating');
   });
 });

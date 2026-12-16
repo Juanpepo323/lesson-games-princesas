@@ -18,8 +18,11 @@ export class FakeInput implements AudioInput {
   onFrame: ((f: Float32Array) => void) | null = null;
   opened = 0; closed = 0;
   denyWith: string | null = null;
+  /** Si se define, la apertura espera a que la prueba la resuelva (micrófono lento). */
+  openGate: Deferred<void> | null = null;
   async open(_profile: unknown, onFrame: (f: Float32Array) => void) {
     this.opened++;
+    if (this.openGate) await this.openGate.promise;
     if (this.denyWith) throw Object.assign(new Error('denied'), { code: this.denyWith });
     this.onFrame = onFrame;
     return { settings: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, sampleRate: 48000 } };

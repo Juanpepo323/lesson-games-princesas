@@ -29,6 +29,10 @@ const ERROR_TEXT: Record<string, string> = {
   'not-configured': 'El servidor de reconocimiento no tiene un proveedor configurado.',
   network: 'No hay conexión con el servicio de reconocimiento.',
   unsupported: 'Este navegador no tiene reconocimiento de voz.',
+  'audio-capture': 'No se pudo abrir el micrófono (puede estar en uso por otra aplicación).',
+  'transcription-timeout': 'El reconocimiento tardó demasiado.',
+  'transcription-failed': 'El reconocimiento falló.',
+  'rate-limited': 'Demasiados pedidos seguidos al servicio de reconocimiento. Esperá un momento.',
 };
 
 export function Play({ game, lang, stage, go }: { game: GameId; lang: Lang; stage: number; go: (p: string) => void }) {
