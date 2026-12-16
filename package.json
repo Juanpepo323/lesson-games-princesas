@@ -1,0 +1,36 @@
+{
+  "name": "reino-de-estrellas-v2",
+  "private": true,
+  "version": "2.0.0",
+  "type": "module",
+  "description": "Reino de Estrellas V2: juegos de aprendizaje por voz (5 a 10 años), castellano e inglés.",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit -p tsconfig.json && vite build",
+    "preview": "vite preview",
+    "serve": "node server/index.mjs",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:e2e": "node tests/e2e/smoke.mjs",
+    "bench:synth": "node bench/generate-synthetic.mjs",
+    "bench": "node bench/run-bench.mjs"
+  },
+  "dependencies": {
+    "@huggingface/transformers": "4.3.2",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.4",
+    "vitest": "^5.1.2"
+  }
+}
