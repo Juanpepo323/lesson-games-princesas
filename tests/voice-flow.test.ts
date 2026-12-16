@@ -1,0 +1,171 @@
+/**
+ * Pruebas del FLUJO de voz con dobles (sin micrófono ni ASR reales).
+ * Etiqueta: «prueba de flujo». No validan calidad acústica.
+ */
+import { describe, expect, it } from 'vitest';
+import { SessionController } from '../src/voice/controller';
+import { SEGMENTER_PROFILES } from '../src/voice/vad';
+import type { AttemptResult } from '../src/voice/types';
+import { FakeInput, FakeNarrator, FakeTranscriber, FakeVAD, flush } from './helpers/fakes';
+
+function setup(opts: { deny?: string } = {}) {
+  const input = new FakeInput();
+  if (opts.deny) input.denyWith = opts.deny;
+  const engine = new FakeTranscriber();
+  const narrator = new FakeNarrator();
+  const ctl = new SessionController({ input, vad: new FakeVAD(), engine, narrator, micProfile: 'procesada' }, { ...SEGMENTER_PROFILES.picture, rearmGuardMs: 0 }, 'S1');
+  const results: AttemptResult[] = [];
+  ctl.onResult((r) => results.push(r));
+  return { input, engine, narrator, ctl, results };
+}
+
+async function toReady(s: ReturnType<typeof setup>, lang: 'es' | 'en' = 'es') {
+  s.ctl.ask('q1', 'Mirá el dibujo. ¿Qué ves?');
+  s.ctl.start(lang);
+  await flush();
+  s.input.push('silence', 5); // primer audio real
+  await flush();
+  s.engine.prepareDeferred.resolve();
+  await flush();
+  expect(s.ctl.state.phase).toBe('narrating');
+  s.narrator.finish();
+  await flush();
+}
+
+describe('flujo de voz (dobles)', () => {
+  it('primera respuesta: no escucha ni muestra la tarjeta hasta tener micrófono, audio y motor; después de la consigna', async () => {
+    const s = setup();
+    s.ctl.ask('q1', 'Mirá el dibujo. ¿Qué ves?');
+    s.ctl.start('es');
+    await flush();
+    expect(s.ctl.state.phase).toBe('loading-model');
+    expect(s.ctl.state.revealed).toBe(false);
+    // Habla antes de que el motor esté listo: no se captura.
+    s.input.push('voice', 30); s.input.push('silence', 80);
+    await flush();
+    expect(s.engine.calls).toHaveLength(0);
+    s.engine.prepareDeferred.resolve();
+    await flush();
+    expect(s.ctl.state.phase).toBe('narrating');
+    expect(s.narrator.spoken).toEqual(['Mirá el dibujo. ¿Qué ves?']);
+    expect(s.ctl.state.revealed).toBe(false);
+    s.narrator.finish();
+    await flush();
+    expect(s.ctl.state.phase).toBe('ready');
+    expect(s.ctl.state.revealed).toBe(true);
+    s.input.push('voice', 20); s.input.push('silence', 80);
+    await flush();
+    expect(s.engine.calls).toHaveLength(1);
+    expect(s.ctl.state.phase).toBe('processing');
+    s.engine.answer(0, 'elefante');
+    await flush();
+    expect(s.results).toHaveLength(1);
+    expect(s.results[0].attemptId).toBe('S1:q1:1');
+    expect(s.ctl.state.phase).toBe('feedback');
+  });
+
+  it('la narración no se captura como respuesta', async () => {
+    const s = setup();
+    s.ctl.ask('q1', 'Consigna');
+    s.ctl.start('es'); await flush();
+    s.input.push('silence', 5); s.engine.prepareDeferred.resolve(); await flush();
+    expect(s.ctl.state.phase).toBe('narrating');
+    // El altavoz suena fuerte en el micrófono mientras narra.
+    s.input.push('voice', 50); s.input.push('silence', 80);
+    await flush();
+    expect(s.engine.calls).toHaveLength(0);
+  });
+
+  it('permiso denegado: error recuperable y modo escrito disponible', async () => {
+    const s = setup({ deny: 'permission-denied' });
+    s.ctl.ask('q1', null);
+    s.ctl.start('es'); await flush();
+    expect(s.ctl.state.phase).toBe('error');
+    expect(s.ctl.state.error?.code).toBe('permission-denied');
+    s.ctl.start('es', true);
+    expect(s.ctl.state.phase).toBe('ready');
+    const id = s.ctl.typed();
+    expect(id).toBe('S1:q1:1');
+    s.ctl.deliverTyped(id!, 'elefante');
+    expect(s.results[0].engine).toBe('escrito');
+  });
+
+  it('sin voz suficiente (golpe corto): se descarta y sigue escuchando', async () => {
+    const s = setup();
+    await toReady(s);
+    s.input.push('voice', 4); s.input.push('silence', 80); // 80 ms de «voz» < 120 ms mínimos
+    await flush();
+    expect(s.engine.calls).toHaveLength(0);
+    expect(s.ctl.state.phase).toBe('ready');
+  });
+
+  it('detener mientras se carga el modelo: nada se reactiva después', async () => {
+    const s = setup();
+    s.ctl.ask('q1', 'Consigna');
+    s.ctl.start('es'); await flush();
+    s.ctl.stop();
+    expect(s.ctl.state.phase).toBe('completed');
+    s.engine.prepareDeferred.resolve(); await flush();
+    s.input.push('voice', 20); s.input.push('silence', 80); await flush();
+    expect(s.ctl.state.phase).toBe('completed');
+    expect(s.engine.calls).toHaveLength(0);
+    expect(s.input.closed).toBeGreaterThan(0);
+  });
+
+  it('transcripción tardía de otra pregunta: se descarta, no llega a la UI', async () => {
+    const s = setup();
+    await toReady(s);
+    s.input.push('voice', 20); s.input.push('silence', 80); await flush();
+    expect(s.engine.calls).toHaveLength(1);
+    // El niño navega a otra pregunta mientras se transcribe.
+    s.ctl.ask('q2', 'Otra consigna');
+    s.engine.answer(0, 'elefante');
+    await flush();
+    expect(s.results).toHaveLength(0);
+    expect(s.ctl.log.join('\n')).toContain('resultado descartado S1:q1:1');
+  });
+
+  it('lo dicho durante el procesamiento no se pierde: se procesa si la primera no era correcta', async () => {
+    const s = setup();
+    await toReady(s);
+    s.input.push('voice', 20); s.input.push('silence', 80); await flush();
+    // Mientras «piensa», el niño se corrige.
+    s.input.push('voice', 20); s.input.push('silence', 80); await flush();
+    expect(s.ctl.state.queued).toBe(true);
+    s.engine.answer(0, 'perro'); await flush();
+    await s.ctl.feedback(null, 'retry', 'Probá otra vez');
+    await flush();
+    expect(s.engine.calls).toHaveLength(2);
+    expect(s.ctl.state.attemptId).toBe('S1:q1:2');
+    s.engine.answer(1, 'elefante'); await flush();
+    expect(s.results.map((r) => r.attemptId)).toEqual(['S1:q1:1', 'S1:q1:2']);
+  });
+
+  it('cambio de idioma: el motor recibe en-US', async () => {
+    const s = setup();
+    await toReady(s, 'en');
+    s.input.push('voice', 20); s.input.push('silence', 80); await flush();
+    expect(s.engine.calls[0].req.locale).toBe('en-US');
+  });
+
+  it('pausa (ocultar la página) libera el micrófono y al volver se repite la consigna', async () => {
+    const s = setup();
+    await toReady(s);
+    s.ctl.pause();
+    expect(s.input.closed).toBe(1);
+    expect(s.ctl.state.phase).toBe('paused');
+    s.ctl.resume(); await flush();
+    s.input.push('silence', 5); await flush();
+    expect(s.ctl.state.phase).toBe('narrating');
+    expect(s.narrator.spoken.at(-1)).toBe('Mirá el dibujo. ¿Qué ves?');
+  });
+
+  it('pausa durante el procesamiento: el resultado que llega después no cuenta', async () => {
+    const s = setup();
+    await toReady(s);
+    s.input.push('voice', 20); s.input.push('silence', 80); await flush();
+    s.ctl.pause();
+    s.engine.answer(0, 'elefante'); await flush();
+    expect(s.results).toHaveLength(0);
+  });
+});
