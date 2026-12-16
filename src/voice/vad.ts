@@ -140,7 +140,8 @@ export class Segmenter {
 
   /** Desactiva la escucha (narración, procesamiento): descarta lo que llegue. */
   disarm() { this.armed = false; this.resetSegment(); this.pre = []; this.preProbs = []; }
-  arm() { this.armed = true; this.guardFrames = this.frames(this.cfg.rearmGuardMs); this.resetSegment(); }
+  /** `guard`: ignorar los primeros ms (solo tras la narración, por la cola del altavoz). */
+  arm(guard = true) { this.armed = true; this.guardFrames = guard ? this.frames(this.cfg.rearmGuardMs) : 0; this.resetSegment(); }
 
   private resetSegment() {
     this.seg = []; this.inSpeech = false; this.onsetFrames = 0; this.silenceFrames = 0;

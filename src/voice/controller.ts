@@ -78,6 +78,7 @@ export class SessionController {
   private listeners = new Set<ControllerListener>();
   private resultListeners = new Set<ResultListener>();
   private narrationToken = 0;
+  private lastNarrationEnd = -Infinity;
   private readonly now: () => number;
   /** Registro de eventos para diagnóstico y pruebas (sin audio). */
   readonly log: string[] = [];
@@ -119,7 +120,7 @@ export class SessionController {
   setSegmenter(cfg: SegmenterConfig) {
     const armed = this.segmenter.armed;
     this.segmenter = new Segmenter(cfg);
-    if (armed) this.segmenter.arm(); else this.segmenter.disarm();
+    if (armed) this.segmenter.arm(false); else this.segmenter.disarm();
   }
   ask(questionId: string, narration: string | null) { this.dispatch({ type: 'QUESTION', questionId, narration }); }
   typed(): string | null {
@@ -130,7 +131,7 @@ export class SessionController {
   async feedback(text: string | null, next: 'retry' | 'wait-question' | 'finish', retryNarration?: string | null) {
     if (this.ctx.phase !== 'feedback') return;
     const token = ++this.narrationToken;
-    if (text) await this.deps.narrator.speak(text, this.lang).catch(() => undefined);
+    if (text) { await this.deps.narrator.speak(text, this.lang).catch(() => undefined); this.lastNarrationEnd = this.now(); }
     if (token !== this.narrationToken || this.ctx.phase !== 'feedback') return;
     this.dispatch({ type: 'FEEDBACK_DONE', next, retryNarration });
   }
@@ -140,7 +141,7 @@ export class SessionController {
   }
   /** Repetir la captura: descarta lo que se estaba escuchando y vuelve a «Te escucho». */
   restartCapture() {
-    if (this.ctx.phase === 'capturing') { this.segmenter.arm(); this.dispatch({ type: 'SEGMENT_DISCARDED' }); }
+    if (this.ctx.phase === 'capturing') { this.segmenter.arm(false); this.dispatch({ type: 'SEGMENT_DISCARDED' }); }
   }
   pause() { this.dispatch({ type: 'PAUSE' }); }
   resume() { this.dispatch({ type: 'RESUME' }); }
@@ -206,13 +207,14 @@ export class SessionController {
     const token = ++this.narrationToken;
     this.disarm();
     await this.deps.narrator.speak(text, this.lang).catch(() => undefined);
+    this.lastNarrationEnd = this.now();
     if (token !== this.narrationToken) return; // cancelada o reemplazada
     this.dispatch({ type: 'NARRATION_DONE' });
   }
 
   private arm() {
     if (this.deps.engine.kind === 'streaming') { this.startStreaming(); return; }
-    this.segmenter.arm();
+    this.segmenter.arm(this.now() - this.lastNarrationEnd < 600);
   }
 
   private disarm() {

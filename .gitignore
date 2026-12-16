@@ -4,3 +4,4 @@ dist
 bench/private/
 bench/out/
 *.local
+bench/models/
