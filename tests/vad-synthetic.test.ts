@@ -83,3 +83,20 @@ describe('DSP', () => {
     for (let i = 0; i < whole.length; i++) expect(Math.abs(joined[i] - whole[i])).toBeLessThan(1e-5);
   });
 });
+
+describe('guarda tras la narración', () => {
+  it('si el chico empieza a hablar durante la guarda, el inicio queda en el pre-roll y no se corta', async () => {
+    const { Segmenter, SEGMENTER_PROFILES, FRAME } = await import('../src/voice/vad');
+    const seg = new Segmenter(SEGMENTER_PROFILES.picture);
+    seg.arm(true); // guarda de 250 ms
+    const frame = new Float32Array(FRAME);
+    const evs = [] as Array<{ type: string; startMs?: number }>;
+    // voz desde la trama 2 (40 ms después de armar) durante 600 ms, luego silencio
+    for (let i = 0; i < 2; i++) evs.push(...seg.push(frame, 0));
+    for (let i = 0; i < 30; i++) evs.push(...seg.push(frame, 0.95));
+    for (let i = 0; i < 90; i++) evs.push(...seg.push(frame, 0.02));
+    const s = evs.find((e) => e.type === 'segment');
+    expect(s).toBeTruthy();
+    expect(s!.startMs!).toBeLessThanOrEqual(40);
+  });
+});

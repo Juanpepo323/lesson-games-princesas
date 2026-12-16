@@ -23,7 +23,7 @@ async function toReady(s: ReturnType<typeof setup>, lang: 'es' | 'en' = 'es') {
   s.ctl.ask('q1', 'Mirá el dibujo. ¿Qué ves?');
   s.ctl.start(lang);
   await flush();
-  s.input.push('silence', 5); // primer audio real
+  s.input.push('silence', 20); // primer audio real
   await flush();
   s.engine.prepareDeferred.resolve();
   await flush();
@@ -68,7 +68,7 @@ describe('flujo de voz (dobles)', () => {
     const s = setup();
     s.ctl.ask('q1', 'Consigna');
     s.ctl.start('es'); await flush();
-    s.input.push('silence', 5); s.engine.prepareDeferred.resolve(); await flush();
+    s.input.push('silence', 20); s.engine.prepareDeferred.resolve(); await flush();
     expect(s.ctl.state.phase).toBe('narrating');
     // El altavoz suena fuerte en el micrófono mientras narra.
     s.input.push('voice', 50); s.input.push('silence', 80);
@@ -155,7 +155,7 @@ describe('flujo de voz (dobles)', () => {
     expect(s.input.closed).toBe(1);
     expect(s.ctl.state.phase).toBe('paused');
     s.ctl.resume(); await flush();
-    s.input.push('silence', 5); await flush();
+    s.input.push('silence', 20); await flush();
     expect(s.ctl.state.phase).toBe('narrating');
     expect(s.narrator.spoken.at(-1)).toBe('Mirá el dibujo. ¿Qué ves?');
   });
@@ -190,9 +190,23 @@ describe('flujo de voz (dobles)', () => {
     s.ctl.retry();
     await flush();
     expect(s.input.opened).toBe(2);
-    s.input.push('silence', 5);
+    s.input.push('silence', 20);
     s.engine.prepareDeferred.resolve();
     await flush();
     expect(s.ctl.state.phase).toBe('narrating');
+  });
+
+  it('no escucha hasta tener 300 ms de audio real para estimar el ruido (calentamiento)', async () => {
+    const s = setup();
+    s.engine.prepareDeferred.resolve();
+    s.ctl.ask('q1', null as unknown as string);
+    s.ctl.start('es');
+    await flush();
+    s.input.push('silence', 10);
+    await flush();
+    expect(s.ctl.state.phase).not.toBe('ready');
+    s.input.push('silence', 10);
+    await flush();
+    expect(s.ctl.state.phase).toBe('ready');
   });
 });

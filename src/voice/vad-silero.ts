@@ -1,5 +1,5 @@
 /**
- * Silero VAD v5 (ONNX, licencia MIT, https://github.com/snakers4/silero-vad) con la interfaz FrameVAD.
+ * Silero VAD v6.3 (ONNX, licencia MIT, https://github.com/snakers4/silero-vad) con la interfaz FrameVAD.
  * El modelo procesa bloques de 512 muestras a 16 kHz con 64 muestras de contexto.
  * `ort` se inyecta: onnxruntime-web en el navegador, onnxruntime-node en el benchmark.
  */
@@ -17,7 +17,7 @@ const BLOCK = 512;
 const CONTEXT = 64;
 
 export class SileroVAD implements FrameVAD {
-  readonly id = 'silero-v5';
+  readonly id = 'silero-v6.3';
   private state: Float32Array = new Float32Array(2 * 128);
   private context = new Float32Array(CONTEXT);
   private pending = new Float32Array(0);

@@ -151,7 +151,15 @@ export class Segmenter {
   push(frame: Float32Array, prob: number): SegmenterEvent[] {
     this.tFrames++;
     if (!this.armed) return [];
-    if (this.guardFrames > 0) { this.guardFrames--; return []; }
+    if (this.guardFrames > 0) {
+      // Durante la guarda (cola del altavoz) no se puede INICIAR una respuesta, pero el audio queda en el
+      // pre-roll: si el chico empezó a hablar enseguida, su primera sílaba no se pierde.
+      this.guardFrames--;
+      this.pre.push(frame); this.preProbs.push(prob);
+      const maxPre = this.frames(this.cfg.preRollMs);
+      while (this.pre.length > maxPre) { this.pre.shift(); this.preProbs.shift(); }
+      return [];
+    }
     const out: SegmenterEvent[] = [];
     if (!this.inSpeech) {
       this.pre.push(frame); this.preProbs.push(prob);

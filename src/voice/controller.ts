@@ -10,6 +10,9 @@ import { FRAME, FRAME_MS, Segmenter, type FrameVAD, type SegmenterConfig } from 
 import { initialCtx, transition, type Effect, type SessionCtx, type SessionEvent } from './session-machine';
 import type { AttemptResult, AudioSegment, TechnicalCode, VoiceEngine, VoiceOutcome } from './types';
 
+/** Tramas (20 ms) de audio real antes de poder escuchar: 300 ms para estimar el ruido del ambiente. */
+export const WARMUP_FRAMES = 15;
+
 export interface AudioInput {
   /** Abre el micrófono. Lanza un error con `code` TechnicalCode. Devuelve los ajustes efectivos. */
   open(profile: MicProfile, onFrame: (frame16k: Float32Array) => void): Promise<{ settings: Record<string, unknown> }>;
@@ -243,9 +246,14 @@ export class SessionController {
     const p = peak(frame);
     if (p > 0) this.nonZeroFrames++;
     // «Te escucho» solo cuando llegó audio real (algunos navegadores entregan ceros al principio).
-    if (!this.ctx.audioFlowing && this.nonZeroFrames >= 3) this.dispatch({ type: 'AUDIO_FLOWING' });
+    // Además se espera un mínimo de audio (WARMUP_FRAMES) para estimar el ruido del ambiente ANTES de escuchar:
+    // si el chico arranca a hablar en el instante en que se abre la escucha, su voz no se toma como «ruido».
+    if (!this.ctx.audioFlowing && this.nonZeroFrames >= WARMUP_FRAMES) this.dispatch({ type: 'AUDIO_FLOWING' });
     const listening = this.segmenter.armed;
-    const prob = await this.deps.vad.process(frame, listening);
+    // El piso de ruido se aprende mientras se escucha y durante la preparación; se congela mientras habla el juego.
+    const phase = this.ctx.phase;
+    const learn = listening || phase === 'requesting-permission' || phase === 'loading-model' || phase === 'warming-up';
+    const prob = await this.deps.vad.process(frame, learn);
     this.updateLevel(frame, p, prob);
     if (!listening) return;
     for (const ev of this.segmenter.push(frame, prob)) this.handleSegEvent(ev);

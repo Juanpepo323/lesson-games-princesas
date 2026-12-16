@@ -16,8 +16,9 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "tsx tests/e2e/smoke.mts",
-    "bench:synth": "node bench/generate-synthetic.mjs",
-    "bench": "node bench/run-bench.mjs"
+    "bench:synth": "tsx bench/generate-synthetic.mts",
+    "bench": "tsx bench/run-bench.mts",
+    "bench:models": "node bench/fetch-models.mjs"
   },
   "dependencies": {
     "@huggingface/transformers": "4.3.2",

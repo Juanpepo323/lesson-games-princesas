@@ -35,7 +35,7 @@ async function setup(items: Item[], lang: 'es' | 'en' = 'es') {
   });
   session.start();
   await flush();
-  input.push('silence', 5);
+  input.push('silence', 20);
   await flush(10);
   return { store, input, engine, narrator, controller, session, persisted };
 }
