@@ -5,6 +5,7 @@ import { GAME_TITLES, STAGES } from '../content';
 import { reasonHint, UI_TEXT } from '../content/spoken';
 import { GameSession, segmenterFor, type GameView } from '../game/session';
 import { finishSession, planSession, recordAttempt, type AttemptOutcome } from '../progress/engine';
+import { applyPlacement, awardPlacementStar, planPlacement, PlacementRun, PLACEMENT_TRIES } from '../progress/placement';
 import { BrowserAudioInput } from '../voice/capture-browser';
 import { SessionController, type ControllerSnapshot } from '../voice/controller';
 import { BrowserNarrator } from '../voice/narrator';
@@ -15,6 +16,7 @@ import { WHISPER_MODELS } from '../voice/whisper-models';
 import { useApp } from './AppContext';
 import { CardFace } from './Visuals';
 import { TopBar } from './common';
+import { WORLDS, worldOf } from '../state/wardrobe';
 
 const VERDICT_WORD: Record<string, string> = {
   correct: 'correcta', incorrect: 'no coincide', unclear: 'no se entendió', 'no-speech': 'no hubo voz', technical: 'fallo técnico',
@@ -35,20 +37,30 @@ const ERROR_TEXT: Record<string, string> = {
   'rate-limited': 'Demasiados pedidos seguidos al servicio de reconocimiento. Esperá un momento.',
 };
 
-export function Play({ game, lang, stage, go }: { game: GameId; lang: Lang; stage: number; go: (p: string) => void }) {
+export function Play({ game, lang, stage, go, placement = false }: { game: GameId; lang: Lang; stage: number; go: (p: string) => void; placement?: boolean }) {
   const { store, profile, settings, setSettings } = useApp();
   const narrator = useMemo(() => { const n = new BrowserNarrator(); n.muted = !settings.narration; return n; }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const narrationRef = useRef(settings.narration);
   const [muted, setMuted] = useState(!settings.narration);
   const engine = useMemo(() => resolveEngine(settings.engine, settings.model), []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const { controller, session } = useMemo(() => {
-    const plan = planSession(profile, game, lang, stage, settings.sessionLength);
+  const { controller, session, run } = useMemo(() => {
+    const items = placement ? planPlacement(game, lang) : planSession(profile, game, lang, stage, settings.sessionLength).items;
+    const run = new PlacementRun();
     const controller = new SessionController(
       { input: new BrowserAudioInput(), vad: new EnergyVAD(), engine, narrator, micProfile: settings.micProfile },
-      segmenterFor(plan.items[0]),
+      segmenterFor(items[0]),
     );
-    const session = new GameSession(game, lang, plan.items, {
+    const session = new GameSession(game, lang, items, {
+      placement: placement ? {
+        tries: PLACEMENT_TRIES,
+        answer: async (item, correct) => {
+          const next = run.answer(item, correct);
+          let stars = 0;
+          if (correct) await store.updateProfile((p) => { const r = awardPlacementStar(p, item); stars = r.stars; return r.profile; });
+          return { next, stars };
+        },
+      } : undefined,
       controller,
       narrationOn: () => narrationRef.current,
       persist: async (rec) => {
@@ -56,9 +68,12 @@ export function Play({ game, lang, stage, go }: { game: GameId; lang: Lang; stag
         await store.updateProfile((p) => { out = recordAttempt(p, rec); return out.profile; });
         return out;
       },
-      onFinish: async () => { await store.updateProfile((p) => finishSession(p, game, lang)); },
+      onFinish: async () => {
+        if (placement) await store.updateProfile((p) => applyPlacement(p, game, lang, { passedUpTo: run.passedUpTo(), asked: run.asked, correct: run.correct }));
+        else await store.updateProfile((p) => finishSession(p, game, lang));
+      },
     });
-    return { controller, session };
+    return { controller, session, run };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const [snap, setSnap] = useState<ControllerSnapshot>(controller.snapshot());
@@ -90,7 +105,33 @@ export function Play({ game, lang, stage, go }: { game: GameId; lang: Lang; stag
     void setSettings({ narration: !m });
   };
 
+  const again = () => (placement ? `nivel/${game}/${lang}/${Date.now().toString(36)}` : `jugar/${game}/${lang}/${stage}/${Date.now().toString(36)}`);
+
   const begin = (typedOnly: boolean) => { setStarted(true); if (typedOnly) setTyping(true); session.start(typedOnly); };
+
+  if (view.finished && placement) {
+    const k = run.passedUpTo();
+    const stages = STAGES[game];
+    const start = stages[Math.min(k, stages.length - 1)];
+    return (
+      <main className="screen">
+        <TopBar title={`${GAME_TITLES[game].title} · prueba de nivel`} back={() => go(`juego/${game}/${lang}`)} />
+        <section className="summary">
+          <h2>¡Listo!</h2>
+          <p>Respondiste bien {run.correct} de {run.asked} {run.asked === 1 ? 'pregunta' : 'preguntas'}.</p>
+          {view.starsThisSession > 0 && <p className="big-stars">⭐ +{view.starsThisSession}</p>}
+          {k > 0
+            ? <p className="celebrate">Ya sabés {stages.slice(0, k).map((s) => s.title[lang]).join(', ')}. Empezás en la etapa {start.stage}: {start.title[lang]}.</p>
+            : <p className="celebrate">Empezamos por la etapa 1: {start.title[lang]}. ¡Paso a paso!</p>}
+          <p className="muted small">Las etapas salteadas quedan abiertas para repasar cuando quieras.</p>
+          <div className="row">
+            <button className="btn primary" onClick={() => go(`jugar/${game}/${lang}/${start.stage}/${Date.now().toString(36)}`)}>Jugar la etapa {start.stage}</button>
+            <button className="btn" onClick={() => go(`juego/${game}/${lang}`)}>Ver el mapa</button>
+          </div>
+        </section>
+      </main>
+    );
+  }
 
   if (view.finished) {
     return (
@@ -102,9 +143,9 @@ export function Play({ game, lang, stage, go }: { game: GameId; lang: Lang; stag
           <p>{view.correctThisSession} de {view.total} tarjetas resueltas.</p>
           {view.stageCompleted && <p className="celebrate">{t.stageDone} Se abrió una etapa nueva en el mapa.</p>}
           <div className="row">
-            <button className="btn primary" onClick={() => go(`jugar/${game}/${lang}/${stage}/${Date.now().toString(36)}`)}>Otra sesión</button>
+            <button className="btn primary" onClick={() => go(again())}>Otra sesión</button>
             <button className="btn" onClick={() => go(`juego/${game}/${lang}`)}>Mapa</button>
-            <button className="btn ghost" onClick={() => go('vestidor')}>Vestidor</button>
+            <button className="btn ghost" onClick={() => go('vestidor')}>{WORLDS[worldOf(profile.doll)].place}</button>
           </div>
         </section>
       </main>
@@ -118,7 +159,7 @@ export function Play({ game, lang, stage, go }: { game: GameId; lang: Lang; stag
   return (
     <main className={`screen play play-${game}`}>
       <TopBar
-        title={`${stageDef.title[lang]} · ${view.index + 1}/${view.total}`}
+        title={`${placement ? 'Prueba de nivel' : stageDef.title[lang]} · ${view.index + 1}/${view.total}`}
         back={() => go(`juego/${game}/${lang}`)}
         right={<button className="icon-btn" onClick={toggleMute} aria-pressed={muted} aria-label={muted ? 'Activar la voz del juego' : 'Silenciar la voz del juego'}>{muted ? '🔇' : '🔊'}</button>}
       />
@@ -151,6 +192,7 @@ export function Play({ game, lang, stage, go }: { game: GameId; lang: Lang; stag
 
       {!started && (
         <div className="start-overlay">
+          {placement && <p><strong>Prueba de nivel:</strong> hasta {view.total} preguntas cortas, de las más fáciles a las más difíciles, para ver por dónde empezar. Cada una tiene {PLACEMENT_TRIES} intentos y no hay pistas. Si una no sale, no pasa nada: terminamos ahí y empezás en la etapa justa.</p>}
           <p>Cuando toques «Empezar», el juego te pide usar el micrófono. La tarjeta aparece cuando ya te está escuchando.</p>
           <p className="muted small">Reconocimiento: {engineLabel(engine)}{engine.id.startsWith('local:') ? ` (${WHISPER_MODELS[settings.engine === 'local' ? settings.model : 'whisper-base'].label}; la primera vez se descarga, después queda en el navegador)` : engine.where === 'servicio' ? ' (el audio puede enviarse a un servicio)' : ''}.</p>
           <button className="btn primary big" onClick={() => begin(false)}>Empezar</button>
@@ -164,10 +206,10 @@ export function Play({ game, lang, stage, go }: { game: GameId; lang: Lang; stag
           <div className="row">
             <button className="btn" onClick={() => controller.retry()}>Reintentar</button>
             {engine.kind === 'segment' && fallbackEngine() && (
-              <button className="btn" onClick={() => { void setSettings({ engine: 'browser' }).then(() => go(`jugar/${game}/${lang}/${stage}/${Date.now().toString(36)}`)); }}>Usar el reconocimiento del navegador</button>
+              <button className="btn" onClick={() => { void setSettings({ engine: 'browser' }).then(() => go(again())); }}>Usar el reconocimiento del navegador</button>
             )}
             {engine.kind === 'streaming' && (
-              <button className="btn" onClick={() => { void setSettings({ engine: 'local' }).then(() => go(`jugar/${game}/${lang}/${stage}/${Date.now().toString(36)}`)); }}>Reconocer en el dispositivo</button>
+              <button className="btn" onClick={() => { void setSettings({ engine: 'local' }).then(() => go(again())); }}>Reconocer en el dispositivo</button>
             )}
             <button className="btn" onClick={() => { setTyping(true); session.start(true); }}>Responder escribiendo</button>
           </div>
@@ -189,10 +231,10 @@ export function Play({ game, lang, stage, go }: { game: GameId; lang: Lang; stag
             </>
           )}
           <button className="btn" onClick={() => session.repeatPrompt()} disabled={phase === 'processing' || view.solved}>🔁 Repetir consigna</button>
-          {game === 'reading' && <button className="btn" onClick={() => session.example()} disabled={view.solved || phase === 'processing'} title="Es una ayuda: queda registrada">🗣️ Escuchar cómo se lee</button>}
-          <button className={`btn ${view.attemptsOnItem >= 2 ? 'glow' : ''}`} disabled={view.hintsShown >= view.item.hints.length || view.solved} onClick={() => { const h = session.hint(); if (h) setHints((x) => [...x, h]); }}>💡 Pista</button>
+          {game === 'reading' && !placement && <button className="btn" onClick={() => session.example()} disabled={view.solved || phase === 'processing'} title="Es una ayuda: queda registrada">🗣️ Escuchar cómo se lee</button>}
+          {!placement && <button className={`btn ${view.attemptsOnItem >= 2 ? 'glow' : ''}`} disabled={view.hintsShown >= view.item.hints.length || view.solved} onClick={() => { const h = session.hint(); if (h) setHints((x) => [...x, h]); }}>💡 Pista</button>}
           <button className="btn" onClick={() => setTyping((x) => !x)}>✍️ Escribir</button>
-          <button className={`btn ghost ${view.attemptsOnItem >= 4 ? 'glow' : ''}`} onClick={() => session.skip()} disabled={phase === 'processing'}>⏭ Saltar</button>
+          <button className={`btn ghost ${view.attemptsOnItem >= 4 ? 'glow' : ''}`} onClick={() => session.skip()} disabled={phase === 'processing'}>{placement ? '🤷 No sé' : '⏭ Saltar'}</button>
         </section>
       )}
 

@@ -130,6 +130,8 @@ export function migrateLegacy(read: LegacyRead): MigrationResult {
     profile.legacyStars = earned;
 
     if (typeof player.doll === 'string' && DOLLS.some((d) => d.id === player.doll)) profile.doll = player.doll as DollId;
+    // La base solo tenía princesas: quien viene de ahí ya «eligió» ese mundo.
+    profile.worldChosen = true;
 
     // Compras: { id: true } | { id: {…} } | [id, …]
     const ownedIds: string[] = Array.isArray(player.owned)

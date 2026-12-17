@@ -1,12 +1,12 @@
 import { useState } from 'react';
-import { Doll } from '../art/Doll';
-import { CATALOG, DOLLS, type Slot } from '../state/wardrobe';
+import { Character } from '../art/Character';
+import { CATALOG, WORLDS, dollInfo, dollsOf, fitsWorld, type Slot, type World } from '../state/wardrobe';
 import { starBalance } from '../state/schema';
 import { buyItem, equipItem } from '../state/store';
 import { useApp } from './AppContext';
 import { TopBar } from './common';
 
-const SLOT_LABEL: Record<Slot, string> = { dress: 'Vestidos', crown: 'Coronas', extra: 'Accesorios' };
+const SLOTS: Slot[] = ['dress', 'crown', 'extra'];
 
 export function Wardrobe({ go }: { go: (p: string) => void }) {
   const { profile, store } = useApp();
@@ -16,6 +16,14 @@ export function Wardrobe({ go }: { go: (p: string) => void }) {
   const doll = profile.doll;
   const outfit = profile.outfits[doll];
   const balance = starBalance(profile);
+  const world = dollInfo(doll).world;
+  const W = WORLDS[world];
+  const cast = dollsOf(world);
+  const switchWorld = (w: World) => {
+    if (w === world) return;
+    setMsg(null);
+    void store.updateProfile((p) => { p.doll = WORLDS[w].first; p.worldChosen = true; });
+  };
 
   const act = async (id: string) => {
     if (busy) return; // doble toque: una sola compra
@@ -36,30 +44,35 @@ export function Wardrobe({ go }: { go: (p: string) => void }) {
 
   return (
     <main className="screen wardrobe">
-      <TopBar title="Vestidor" back={() => go('inicio')} />
-      <div className="dolls-pick" role="radiogroup" aria-label="Elegí tu heroína">
-        {DOLLS.map((d) => (
+      <TopBar title={W.place} back={() => go('inicio')} />
+      <div className="world-switch" role="radiogroup" aria-label="Mundo">
+        {(Object.keys(WORLDS) as World[]).map((w) => (
+          <button key={w} role="radio" aria-checked={w === world} className={`tab ${w === world ? 'on' : ''}`} onClick={() => switchWorld(w)}>{WORLDS[w].label}</button>
+        ))}
+      </div>
+      <div className="dolls-pick" role="radiogroup" aria-label={`Elegí ${W.who}`}>
+        {cast.map((d) => (
           <button key={d.id} role="radio" aria-checked={d.id === doll} className={`doll-chip ${d.id === doll ? 'on' : ''}`} onClick={() => store.updateProfile((p) => { p.doll = d.id; })}>
-            <Doll doll={d.id} outfit={profile.outfits[d.id]} size={64} title={d.name} />
+            <Character doll={d.id} outfit={profile.outfits[d.id]} size={64} title={d.name} />
             <span>{d.name}</span>
           </button>
         ))}
       </div>
       <div className="wardrobe-main">
         <div className="stage-doll">
-          <Doll doll={doll} outfit={outfit} size={250} />
-          <p className="muted small">{DOLLS.find((d) => d.id === doll)?.blurb}</p>
+          <Character doll={doll} outfit={outfit} size={250} />
+          <p className="muted small">{dollInfo(doll).blurb}</p>
         </div>
         <div className="shop">
           <div className="tabs" role="tablist">
-            {(Object.keys(SLOT_LABEL) as Slot[]).map((s) => (
-              <button key={s} role="tab" aria-selected={slot === s} className={`tab ${slot === s ? 'on' : ''}`} onClick={() => setSlot(s)}>{SLOT_LABEL[s]}</button>
+            {SLOTS.map((s) => (
+              <button key={s} role="tab" aria-selected={slot === s} className={`tab ${slot === s ? 'on' : ''}`} onClick={() => setSlot(s)}>{W.slots[s]}</button>
             ))}
           </div>
           <p className="balance">Tenés ⭐ {balance}. Las estrellas se ganan jugando; no hay compras con dinero.</p>
           {msg && <p className="banner soft" role="status">{msg}</p>}
           <ul className="items">
-            {CATALOG.filter((c) => c.slot === slot).map((c) => {
+            {CATALOG.filter((c) => c.slot === slot && fitsWorld(c, world)).map((c) => {
               const owned = c.price === 0 || !!profile.owned[c.id];
               const worn = outfit[c.slot] === c.id;
               return (
@@ -74,7 +87,7 @@ export function Wardrobe({ go }: { go: (p: string) => void }) {
               );
             })}
           </ul>
-          <p className="muted small">Las compras sirven para Luna, Mila y Sol; cada una guarda su propio conjunto.</p>
+          <p className="muted small">Las compras sirven para {cast.map((d) => d.name).join(', ').replace(/, ([^,]*)$/, ' y $1')}; {world === 'heroes' ? 'cada uno' : 'cada una'} guarda su propio conjunto. Las estrellas son las mismas en los dos mundos.</p>
         </div>
       </div>
     </main>

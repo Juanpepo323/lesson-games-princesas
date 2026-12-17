@@ -2,7 +2,8 @@ import { useState } from 'react';
 import type { GameId } from '../core/types';
 import type { Lang } from '../core/normalize';
 import { GAME_TITLES, STAGES } from '../content';
-import { currentStage, isUnlocked, MASTERY_DISTINCT, stageStatus } from '../progress/engine';
+import { currentStage, getStage, isUnlocked, MASTERY_DISTINCT, stageStatus } from '../progress/engine';
+import { applyPlacement, canTakePlacement, needsPlacement, PLACEMENT_PER_STAGE, PLACEMENT_STAGES } from '../progress/placement';
 import { useApp } from './AppContext';
 import { Modal, StorageWarning, TopBar } from './common';
 
@@ -52,12 +53,30 @@ export function Games({ go }: { go: (p: string) => void }) {
 }
 
 export function StageMap({ game, lang, go }: { game: GameId; lang: Lang; go: (p: string) => void }) {
-  const { profile } = useApp();
+  const { profile, store } = useApp();
   const cur = currentStage(profile, game, lang);
+  const offer = needsPlacement(profile, game, lang);
+  const total = PLACEMENT_STAGES * PLACEMENT_PER_STAGE;
+  const takeTest = () => go(`nivel/${game}/${lang}/${Date.now().toString(36)}`);
+  const fromStart = () => { void store.updateProfile((p) => applyPlacement(p, game, lang, 'skipped')); };
   return (
     <main className="screen">
       <TopBar title={`${GAME_TITLES[game].title} · ${lang === 'es' ? 'Castellano' : 'English'}`} back={() => go('juegos')} />
+      {offer && (
+        <Modal label="Prueba de nivel" onClose={fromStart}>
+          <h2>¿Hacemos una prueba de nivel?</h2>
+          <p>Es la primera vez en {GAME_TITLES[game].title} ({lang === 'es' ? 'castellano' : 'inglés'}). Son hasta {total} preguntas cortas, de las más fáciles a las más difíciles.</p>
+          <p className="muted">Si ya sabe lo de las primeras etapas, las saltea y empieza más adelante. Si una pregunta no sale, la prueba termina ahí, sin problema.</p>
+          <div className="row">
+            <button className="btn primary" onClick={takeTest}>Hacer la prueba ({total} preguntas)</button>
+            <button className="btn" onClick={fromStart}>Empezar desde el principio</button>
+          </div>
+        </Modal>
+      )}
       <p className="map-intro">Cada etapa se domina resolviendo sin ayuda al menos {MASTERY_DISTINCT} tarjetas distintas. Podés volver a cualquier etapa abierta para repasar.</p>
+      {!offer && canTakePlacement(profile, game, lang) && (
+        <p className="map-intro"><button className="btn small" onClick={takeTest}>Prueba de nivel</button> <span className="muted small">¿Ya sabe lo de las primeras etapas? Con {total} preguntas puede saltearlas.</span></p>
+      )}
       <ol className="stage-path">
         {STAGES[game].map((s) => {
           const st = stageStatus(profile, game, lang, s.stage);
@@ -73,7 +92,9 @@ export function StageMap({ game, lang, go }: { game: GameId; lang: Lang; go: (p:
                   {open && (
                     <span className="stage-bar" aria-hidden="true"><span style={{ width: `${pct * 100}%` }} /></span>
                   )}
-                  {open && <span className="stage-meta">{st.distinctUnaided}/{MASTERY_DISTINCT} tarjetas · {st.recentCount ? `${Math.round(st.recentAccuracy * 100)} % reciente` : 'sin intentos'}{st.completed ? ' · dominada (repaso)' : ''}</span>}
+                  {open && (getStage(profile, game, lang, s.stage).placedByTest && st.distinctUnaided === 0
+                    ? <span className="stage-meta">Salteada por la prueba de nivel · se puede repasar</span>
+                    : <span className="stage-meta">{st.distinctUnaided}/{MASTERY_DISTINCT} tarjetas · {st.recentCount ? `${Math.round(st.recentAccuracy * 100)} % reciente` : 'sin intentos'}{st.completed ? ' · dominada (repaso)' : ''}</span>)}
                   {!open && <span className="stage-meta">Se abre al dominar: {s.prerequisites.map((p) => STAGES[game][p - 1].title[lang]).join(' y ')}</span>}
                 </span>
               </button>

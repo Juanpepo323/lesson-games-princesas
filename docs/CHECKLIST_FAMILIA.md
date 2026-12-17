@@ -29,6 +29,17 @@ Marcá cada punto y anotá el equipo (por ejemplo «notebook Windows + Chrome»,
 - [ ] Doble toque en «Responder» o en «Comprar» no da dos estrellas ni cobra dos veces.
 - [ ] Recargar la página: estrellas, etapas y compras siguen.
 - [ ] Vestidor: comprar algo con estrellas, ponérselo a Luna y otra cosa a Mila; cada una guarda su conjunto.
+- [ ] Perfil nuevo: la pantalla de inicio pregunta «¿Con quién querés jugar?». Elegir superhéroes: aparece Rayo y el botón «Cuartel de héroes».
+- [ ] Cuartel de héroes: solo se ven trajes, máscaras/cascos y equipo de héroes; lo comprado para un mundo no se le pone al otro, pero las estrellas son las mismas.
+- [ ] Cambiar de mundo con las pestañas «Princesas / Superhéroes» del vestidor: no se pierde nada de lo comprado.
+
+## Prueba de nivel
+- [ ] La primera vez en un juego e idioma aparece «¿Hacemos una prueba de nivel?». Con «Empezar desde el principio» no vuelve a preguntar (queda el botón «Prueba de nivel» en el mapa mientras no haya etapas dominadas).
+- [ ] Hacerla con un chico o chica que ya sabe: ¿cuántas etapas saltea? ¿Es razonable para su edad? Anotá juego, idioma y resultado.
+- [ ] Una pregunta mal dos veces, o «No sé», termina la prueba; «No te entendí» no gasta intento.
+- [ ] No hay pistas ni «Escuchar cómo se lee» durante la prueba.
+- [ ] Al terminar dice en qué etapa empieza; en el mapa las anteriores figuran «Salteada por la prueba de nivel» y se pueden repasar.
+- [ ] Salir a la mitad: la próxima vez se vuelve a ofrecer.
 - [ ] Salir en medio de una partida: se apaga el indicador del micrófono del navegador.
 
 ## Datos
@@ -41,3 +52,4 @@ Marcá cada punto y anotá el equipo (por ejemplo «notebook Windows + Chrome»,
 - Whisper no está entrenado para voces infantiles; con voz muy baja puede transcribir cualquier cosa (en la base: «and the phone» por «elephant»). El juego lo trata como «no se entendió» o incorrecto, nunca lo inventa como correcto.
 - En iPhone/Safari el modelo local puede ser lento; falta medirlo.
 - Las ilustraciones del vestidor son vectoriales simples; falta un arte más trabajado.
+- La prueba de nivel usa 2 preguntas por etapa: es una estimación rápida, no un examen. Si saltea de más, se puede repasar cualquier etapa salteada; si saltea de menos, las etapas se dominan rápido igual.

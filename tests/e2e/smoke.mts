@@ -34,6 +34,13 @@ async function step(name: string, fn: () => Promise<void>) {
   catch (e) { results.push({ name, ok: false, detail: String(e instanceof Error ? e.message : e) }); console.log(`✘ ${name}\n   ${e instanceof Error ? e.message : e}`); }
 }
 function assert(c: unknown, msg: string) { if (!c) throw new Error(msg); }
+/** Perfil nuevo: la primera vez se elige mundo (princesas / superhéroes). */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+async function chooseWorld(page: any, world: 'princesas' | 'superhéroes') {
+  await page.waitForSelector('.world-chooser');
+  await page.getByRole('button', { name: `Jugar con ${world}` }).click();
+  await page.waitForSelector('.who');
+}
 
 const server = createServer(createApp(readConfig({})));
 await new Promise<void>((r) => server.listen(0, '127.0.0.1', () => r()));
@@ -134,6 +141,34 @@ const browser = await pw.chromium.launch({ args: ['--use-fake-ui-for-media-strea
       await page.screenshot({ path: `${OUT}partida-${g}.png` });
     }
   });
+
+  await step('prueba de nivel: se ofrece la primera vez, 2 bien + «No sé» → empieza en la etapa 2', async () => {
+    await page.goto(`${BASE}#juego/reading/es`);
+    await page.waitForSelector('.modal');
+    assert(/prueba de nivel/i.test((await page.textContent('.modal')) ?? ''), 'no se ofreció la prueba');
+    await page.screenshot({ path: `${OUT}nivelador-oferta.png` });
+    await page.getByRole('button', { name: /Hacer la prueba/ }).click();
+    await page.getByRole('button', { name: 'Jugar escribiendo' }).click();
+    for (let i = 0; i < 2; i++) {
+      await page.waitForSelector('.card.revealed .read-text');
+      assert(!(await page.getByRole('button', { name: /Pista/ }).count()), 'la prueba no debe tener pistas');
+      const text = (await page.textContent('.card.revealed .read-text'))!.trim();
+      await page.fill('#typed-answer', text);
+      await page.getByRole('button', { name: 'Responder' }).click();
+      await page.waitForFunction((n: number) => document.querySelector('.topbar h1')?.textContent?.includes(`${n}/10`), i + 2, { timeout: 8000 });
+    }
+    await page.waitForSelector('.card.revealed .read-text');
+    await page.getByRole('button', { name: /No sé/ }).click();
+    await page.waitForSelector('.summary');
+    const sum = (await page.textContent('.summary')) ?? '';
+    assert(/etapa 2/.test(sum), `resumen inesperado: ${sum}`);
+    await page.screenshot({ path: `${OUT}nivelador-resultado.png` });
+    await page.goto(`${BASE}#juego/reading/es`);
+    await page.waitForSelector('.stage-path');
+    assert(!(await page.locator('.modal').count()), 'no debe volver a ofrecerse');
+    assert(/Salteada por la prueba/.test((await page.textContent('.stage-path')) ?? ''), 'la etapa 1 debería figurar salteada');
+    assert(await page.locator('.stage.current').filter({ hasText: /Palabras simples/ }).count(), 'la etapa actual debería ser la 2');
+  });
   await ctx.close();
 }
 
@@ -147,7 +182,18 @@ const browser = await pw.chromium.launch({ args: ['--use-fake-ui-for-media-strea
     localStorage.clear();
   });
   await page.reload();
-  await page.waitForSelector('.who');
+  await step('perfil nuevo: elegir superhéroes y ver el cuartel de héroes', async () => {
+    await page.waitForSelector('.world-chooser');
+    await page.screenshot({ path: `${OUT}elegir-mundo.png` });
+    await chooseWorld(page, 'superhéroes');
+    assert(/superhéroe/.test((await page.textContent('.lead')) ?? ''), 'el inicio debería hablar del superhéroe');
+    await page.getByRole('button', { name: 'Cuartel de héroes' }).click();
+    await page.waitForSelector('.shop-item');
+    assert(await page.getByRole('tab', { name: 'Trajes' }).count(), 'falta la pestaña Trajes');
+    const names = (await page.textContent('.items')) ?? '';
+    assert(/Pijama con capa/.test(names) && !/Vestido/.test(names), `catálogo de héroes inesperado: ${names.slice(0, 80)}`);
+    await page.screenshot({ path: `${OUT}cuartel-heroes.png` });
+  });
   await page.evaluate(() => {
     const k = 'reino-estrellas/v3';
     const s = JSON.parse(localStorage.getItem(k)!);
@@ -190,7 +236,7 @@ const browser = await pw.chromium.launch({ args: ['--use-fake-ui-for-media-strea
   await page.goto(BASE);
   await page.evaluate(() => localStorage.clear());
   await page.reload();
-  await page.waitForSelector('.who');
+  await chooseWorld(page, 'princesas');
   await page.evaluate(() => {
     const k = 'reino-estrellas/v3';
     const s = JSON.parse(localStorage.getItem(k)!);
@@ -227,7 +273,7 @@ const browser = await pw.chromium.launch({ args: ['--use-fake-ui-for-media-strea
   await page.goto(BASE);
   await page.evaluate(() => localStorage.clear());
   await page.reload();
-  await page.waitForSelector('.who');
+  await chooseWorld(page, 'princesas');
   await step('permiso de micrófono denegado: mensaje para el adulto y alternativa escrita', async () => {
     await page.goto(`${BASE}#jugar/reading/es/1/e2e4`);
     await page.getByRole('button', { name: 'Empezar', exact: true }).click();

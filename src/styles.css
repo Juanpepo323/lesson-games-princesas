@@ -50,6 +50,7 @@ button, input, select { font: inherit; }
 .btn:disabled { opacity: 0.45; cursor: default; }
 .btn:focus-visible, .icon-btn:focus-visible, .game-card:focus-visible, .stage button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
 .btn.primary { background: linear-gradient(180deg, #f2c75c, var(--gold-deep)); color: #2b1d05; border-color: transparent; }
+.btn.primary:hover:not(:disabled) { background: linear-gradient(180deg, #f6d374, #c8952f); }
 .btn.ghost { background: transparent; }
 .btn.big { min-height: 58px; padding: 12px 28px; font-size: 1.15rem; }
 .btn.small { min-height: 38px; padding: 6px 12px; font-size: 0.9rem; }
@@ -215,3 +216,13 @@ button, input, select { font: inherit; }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 .mv.count .obj { font-size: clamp(2.6rem, 11vw, 3.6rem); }
 .mv.count .objs { max-width: 360px; gap: 10px; }
+
+/* ───────── Mundos: princesas / superhéroes ───────── */
+.world-switch { display: flex; gap: 6px; max-width: 360px; margin: 4px auto 6px; }
+.world-chooser { position: relative; text-align: center; padding: 32px 0; }
+.world-chooser h2 { font-family: var(--title); font-size: clamp(1.6rem, 5vw, 2.4rem); color: #fff3d6; margin: 0 0 18px; }
+.world-options { display: flex; gap: 18px; justify-content: center; flex-wrap: wrap; }
+.world-card { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 16px 22px; min-width: 170px; border-radius: var(--radius); border: 3px solid transparent; cursor: pointer;
+  background: linear-gradient(160deg, var(--parchment), var(--parchment-2)); color: var(--ink); box-shadow: var(--shadow); font-size: 1.2rem; }
+.world-card:hover, .world-card:focus-visible { border-color: var(--gold); outline: none; }
+.home.world-heroes .title { text-shadow: 0 2px 24px rgba(86, 194, 224, 0.3); }

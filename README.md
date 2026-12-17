@@ -6,7 +6,9 @@ Juegos de aprendizaje por voz para chicas y chicos de 5 a 10 años, en castellan
 - **Leé en voz alta.** De sílabas a palabras, grupos consonánticos, minúsculas, frases y oraciones.
 - **Hacé la cuenta.** Conteo, sumas y restas, decenas y llevadas, grupos, reparto y problemas de dos pasos.
 
-Cada juego tiene 8 etapas con 20 tarjetas por etapa e idioma, más repaso y dificultad que se adapta. Las estrellas se gastan en el vestidor (Luna, Mila y Sol); se empieza con el vestido remendado. No hay dinero real.
+Cada juego tiene 8 etapas con 20 tarjetas por etapa e idioma, más repaso y dificultad que se adapta. La primera vez que se entra a un juego en un idioma se ofrece una **prueba de nivel** de hasta 10 preguntas (2 por cada una de las etapas 1–5) para saltear lo que ya se sabe.
+
+Las estrellas se gastan en dos mundos a elección, con las mismas estrellas: **princesas** (Luna, Mila y Sol, vestidor; se empieza con el vestido remendado) o **superhéroes** (Rayo, Cometa y Volcán, cuartel de héroes; se empieza con pijama y una toalla de capa). Se elige la primera vez en la pantalla de inicio y se cambia en el vestidor. No hay dinero real.
 
 ## Jugar en el celular (Android o iPhone)
 
@@ -72,6 +74,7 @@ TypeScript + React 19 + Vite. Sin framework de estado: `GameStore` (localStorage
 - `docs/DIAGNOSTICO.md`: qué había en la base y qué fallaba, con prioridades.
 - `docs/ARQUITECTURA_VOZ.md`: máquina de estados, captura, VAD, motores y reglas de evaluación (el 70 %).
 - `docs/INFORME_VOZ.md`: resultados medidos, tamaños de muestra y lo que **no** se pudo ejecutar.
+- `docs/PROGRESION.md`: etapas, dominio, estrellas y la prueba de nivel.
 - `docs/MIGRACION.md`: cómo se conserva el progreso y el inventario de la versión anterior.
 - `docs/DESPLIEGUE.md`: publicar con https y el reconocimiento por servidor (`.env.example`).
 - `docs/CHECKLIST_FAMILIA.md`: lista de prueba manual y problemas pendientes.

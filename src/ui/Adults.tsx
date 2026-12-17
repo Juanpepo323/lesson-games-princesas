@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { DOLLS, type DollId } from '../state/wardrobe';
+import { DOLLS, WORLDS, type DollId, type World } from '../state/wardrobe';
 import { starBalance, type EngineChoice, type MicProfile, type ModelChoice } from '../state/schema';
 import { errorBreakdown } from '../progress/engine';
 import { BrowserAudioInput, MIC_CONSTRAINTS } from '../voice/capture-browser';
@@ -110,7 +110,7 @@ export function Adults({ go }: { go: (p: string) => void }) {
         </ul>
         <form className="row" onSubmit={(e) => { e.preventDefault(); if (name.trim()) { void store.addProfile(name, doll); setName(''); } }}>
           <input placeholder="Nombre de fantasía" value={name} onChange={(e) => setName(e.target.value)} maxLength={24} aria-label="Nombre del perfil nuevo" />
-          <select value={doll} onChange={(e) => setDoll(e.target.value as DollId)} aria-label="Heroína">{DOLLS.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}</select>
+          <select value={doll} onChange={(e) => setDoll(e.target.value as DollId)} aria-label="Personaje">{(Object.keys(WORLDS) as World[]).map((w) => <optgroup key={w} label={WORLDS[w].label}>{DOLLS.filter((d) => d.world === w).map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}</optgroup>)}</select>
           <button className="btn" type="submit">Crear perfil</button>
         </form>
         <label className="row">Renombrar este perfil:

@@ -3,7 +3,7 @@
  */
 import type { Lang } from '../core/normalize';
 import type { GameId, Verdict } from '../core/types';
-import { DEFAULT_OUTFIT, DOLLS, catalogItem, type DollId, type Slot } from './wardrobe';
+import { DEFAULT_OUTFITS, DOLLS, WORLDS, catalogItem, fitsWorld, worldOf, type DollId, type Slot } from './wardrobe';
 
 export const SAVE_KEY = 'reino-estrellas/v3';
 export const SAVE_SCHEMA = 'reino-estrellas';
@@ -37,9 +37,14 @@ export interface StageProgress {
   completedAt?: number;
   /** Desbloqueada por migración desde la base. */
   unlockedByMigration?: boolean;
+  /** Dominada porque la prueba de nivel mostró que ya se sabía. */
+  placedByTest?: boolean;
 }
 
-export interface GameLangProgress { stages: Record<number, StageProgress>; sessions: number }
+/** Resultado de la prueba de nivel (nivelador) de un juego en un idioma. */
+export interface PlacementRecord { at: number; passedUpTo: number; asked: number; correct: number; skipped?: boolean }
+
+export interface GameLangProgress { stages: Record<number, StageProgress>; sessions: number; placement?: PlacementRecord }
 
 export interface AttemptSummary {
   /** Clave idempotente del intento (sesión:pregunta:intento). */
@@ -67,6 +72,8 @@ export interface Profile {
   name: string;
   createdAt: number;
   doll: DollId;
+  /** Ya eligió mundo (princesas o superhéroes) en la pantalla de inicio. */
+  worldChosen?: boolean;
   owned: Record<string, Purchase>;
   outfits: Record<DollId, Record<Slot, string>>;
   /** Estrellas otorgadas, por clave idempotente. */
@@ -109,12 +116,14 @@ export function newId(): string {
 }
 
 export function defaultOutfits(): Record<DollId, Record<Slot, string>> {
-  return { luna: { ...DEFAULT_OUTFIT }, mila: { ...DEFAULT_OUTFIT }, sol: { ...DEFAULT_OUTFIT } };
+  const out = {} as Record<DollId, Record<Slot, string>>;
+  for (const d of DOLLS) out[d.id] = { ...DEFAULT_OUTFITS[d.world] };
+  return out;
 }
 
-export function newProfile(name = 'Aventurera', doll: DollId = 'luna'): Profile {
+export function newProfile(name?: string, doll: DollId = 'luna', worldChosen = false): Profile {
   return {
-    id: newId(), name, createdAt: Date.now(), doll, owned: {}, outfits: defaultOutfits(),
+    id: newId(), name: name ?? WORLDS[worldOf(doll)].defaultName, createdAt: Date.now(), doll, worldChosen: worldChosen || undefined, owned: {}, outfits: defaultOutfits(),
     awards: {}, legacyStars: 0, legacySpent: 0, progress: {}, history: [],
   };
 }
@@ -157,10 +166,18 @@ function normProgress(v: unknown): Record<string, GameLangProgress> {
           completed: sp.completed === true,
           completedAt: typeof sp.completedAt === 'number' ? sp.completedAt : undefined,
           unlockedByMigration: sp.unlockedByMigration === true ? true : undefined,
+          placedByTest: sp.placedByTest === true ? true : undefined,
         };
       }
     }
     out[k] = { stages, sessions: num(gl.sessions, 0, 1e6, 0) };
+    const pl = gl.placement;
+    if (isObj(pl)) {
+      out[k].placement = {
+        at: num(pl.at, 0, 1e15, 0), passedUpTo: num(pl.passedUpTo, 0, 8, 0), asked: num(pl.asked, 0, 50, 0), correct: num(pl.correct, 0, 50, 0),
+        ...(pl.skipped === true ? { skipped: true } : {}),
+      };
+    }
   }
   return out;
 }
@@ -182,7 +199,7 @@ export function normalizeProfile(v: unknown): Profile | null {
       for (const slot of ['dress', 'crown', 'extra'] as Slot[]) {
         const id = o[slot];
         const item = typeof id === 'string' ? catalogItem(id) : undefined;
-        if (item && item.slot === slot && (item.price === 0 || owned[item.id])) outfits[d][slot] = item.id;
+        if (item && item.slot === slot && fitsWorld(item, worldOf(d)) && (item.price === 0 || owned[item.id])) outfits[d][slot] = item.id;
       }
     }
   }
@@ -194,6 +211,7 @@ export function normalizeProfile(v: unknown): Profile | null {
     name: typeof v.name === 'string' && v.name.trim() ? v.name.trim().slice(0, 24) : 'Aventurera',
     createdAt: num(v.createdAt, 0, 1e15, Date.now()),
     doll: DOLL_IDS.includes(v.doll as DollId) ? (v.doll as DollId) : 'luna',
+    ...(v.worldChosen === true ? { worldChosen: true } : {}),
     owned, outfits, awards,
     legacyStars: num(v.legacyStars, 0, 10000, 0),
     legacySpent: num(v.legacySpent, 0, 10000, 0),

@@ -3,7 +3,7 @@
  * Proporciones de 8–10 años (cabeza moderada, no «bebé»), trazos limpios.
  */
 import type { JSX } from 'react';
-import { CATALOG, DOLLS, type DollId, type Slot } from '../state/wardrobe';
+import { CATALOG, DOLLS, type DollId, type HairStyle, type Slot } from '../state/wardrobe';
 
 interface Props { doll: DollId; outfit: Record<Slot, string>; size?: number; title?: string }
 
@@ -82,7 +82,7 @@ function Extra({ id }: { id: string }) {
   }
 }
 
-function Hair({ style, color, layer }: { style: 'long' | 'curly' | 'braids'; color: string; layer: 'back' | 'front' }) {
+function Hair({ style, color, layer }: { style: HairStyle; color: string; layer: 'back' | 'front' }) {
   if (layer === 'back') {
     if (style === 'long') return <path d="M68 62 Q64 140 80 150 L120 150 Q136 140 132 62 Q100 30 68 62" fill={color} />;
     if (style === 'curly') return <g>{[[70, 70], [66, 96], [72, 120], [130, 70], [134, 96], [128, 120], [100, 44], [80, 48], [120, 48]].map(([x, y], i) => <circle key={i} cx={x} cy={y} r="17" fill={color} />)}</g>;

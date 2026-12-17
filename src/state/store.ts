@@ -5,7 +5,7 @@
  */
 import { BACKUP_PREFIX, LEGACY_KEYS, migrateLegacy } from './migrate';
 import { newProfile, normalizeSave, SAVE_KEY, SAVE_SCHEMA, SAVE_VERSION, starBalance, type Profile, type SaveFile } from './schema';
-import { catalogItem, type DollId } from './wardrobe';
+import { catalogItem, fitsWorld, worldOf, type DollId } from './wardrobe';
 
 export interface StorageBackend {
   readonly kind: string;
@@ -141,7 +141,7 @@ export class GameStore {
 
   addProfile(name: string, doll: DollId): Promise<SaveFile> {
     return this.update((s) => {
-      const p = newProfile(name.trim().slice(0, 24) || 'Aventurera', doll);
+      const p = newProfile(name.trim().slice(0, 24) || undefined, doll, true);
       s.profiles[p.id] = p;
       s.activeProfile = p.id;
     });
@@ -229,6 +229,7 @@ export function buyItem(profile: Profile, itemId: string, at = Date.now()): BuyR
 export function equipItem(profile: Profile, doll: DollId, itemId: string): Profile {
   const item = catalogItem(itemId);
   if (!item || (item.price > 0 && !profile.owned[itemId])) return profile;
+  if (!fitsWorld(item, worldOf(doll))) return profile;
   const p = structuredClone(profile);
   p.outfits[doll][item.slot] = itemId;
   return p;

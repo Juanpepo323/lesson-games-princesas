@@ -17,6 +17,8 @@ export function App() {
   else if (screen === 'juego' && GAMES.includes(a as GameId) && (b === 'es' || b === 'en')) body = <StageMap game={a as GameId} lang={b as Lang} go={go} />;
   else if (screen === 'jugar' && GAMES.includes(a as GameId) && (b === 'es' || b === 'en') && Number(c) >= 1 && Number(c) <= 8)
     body = <Play key={route.join("/")} game={a as GameId} lang={b as Lang} stage={Number(c)} go={go} />;
+  else if (screen === 'nivel' && GAMES.includes(a as GameId) && (b === 'es' || b === 'en'))
+    body = <Play key={route.join("/")} game={a as GameId} lang={b as Lang} stage={1} placement go={go} />;
   else if (screen === 'vestidor') body = <Wardrobe go={go} />;
   else if (screen === 'adultos') body = <Adults go={go} />;
   else body = <Home go={go} />;

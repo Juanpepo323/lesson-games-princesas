@@ -6,7 +6,7 @@ import { evaluate, isLearningAttempt } from '../core/evaluator';
 import type { Lang } from '../core/normalize';
 import type { EvalResult, GameId, Verdict } from '../core/types';
 import { getLexicon, type Item } from '../content';
-import { feedbackText, retryNarration } from '../content/spoken';
+import { feedbackText, retryNarration, UI_TEXT } from '../content/spoken';
 import type { AttemptOutcome, AttemptRecord } from '../progress/engine';
 import type { SessionController } from '../voice/controller';
 import type { AttemptResult } from '../voice/types';
@@ -49,6 +49,11 @@ export interface GameSessionDeps {
   narrationOn: () => boolean;
   /** Tiempo mínimo que la devolución queda en pantalla (ms). */
   feedbackMinMs?: number;
+  /**
+   * Modo prueba de nivel: sin pistas ni ejemplo, `tries` intentos por pregunta, la respuesta
+   * final de cada pregunta se informa a `answer` (que decide si seguir) y no pasa por `persist`.
+   */
+  placement?: { tries: number; answer: (item: Item, correct: boolean) => Promise<{ next: 'continue' | 'stop'; stars: number }> };
 }
 
 export function segmenterFor(item: Item): SegmenterConfig {
@@ -105,12 +110,13 @@ export class GameSession {
 
   /** Ejemplo de pronunciación (lectura): ayuda voluntaria, se registra. Nunca automático. */
   example() {
-    if (this.view.item.game !== 'reading' || this.view.solved) return;
+    if (this.deps.placement || this.view.item.game !== 'reading' || this.view.solved) return;
     this.set({ helped: true });
     this.ask(true, this.view.item.example ?? this.view.item.answerLabel);
   }
 
   hint(): string | null {
+    if (this.deps.placement) return null;
     const h = this.view.item.hints[this.view.hintsShown];
     if (!h) return null;
     this.set({ hintsShown: this.view.hintsShown + 1, helped: true });
@@ -125,7 +131,16 @@ export class GameSession {
 
   skip() {
     if (this.busy) return;
+    if (this.deps.placement && !this.view.solved) { void this.placementSkip(); return; }
     this.advance();
+  }
+
+  /** En la prueba de nivel, «No sé» cuenta como pregunta no resuelta. */
+  private async placementSkip() {
+    this.busy = true;
+    let next: 'continue' | 'stop' = 'continue';
+    try { next = (await this.deps.placement!.answer(this.view.item, false)).next; } finally { this.busy = false; }
+    if (next === 'stop') this.finishNow(); else this.advance();
   }
 
   private async onResult(r: AttemptResult) {
@@ -146,6 +161,7 @@ export class GameSession {
       }
       this.partial = ev.reason === 'posible-corte-final' ? ev.heard : null;
     }
+    if (this.deps.placement) { await this.onPlacementResult(ev, r); return; }
     const verdict = ev.verdict;
     const learning = isLearningAttempt(verdict);
     let outcome: AttemptOutcome | null = null;
@@ -184,12 +200,52 @@ export class GameSession {
     await ctl.feedback(speak, 'retry', this.deps.narrationOn() ? retryNarration(this.lang) : null, this.deps.feedbackMinMs ?? 1300);
   }
 
+  private async onPlacementResult(ev: EvalResult, r: AttemptResult) {
+    const pl = this.deps.placement!;
+    const item = this.view.item;
+    const verdict = ev.verdict;
+    const learning = isLearningAttempt(verdict);
+    const solved = verdict === 'correct';
+    const attempts = this.view.attemptsOnItem + (learning ? 1 : 0);
+    const final = solved || (verdict === 'incorrect' && attempts >= pl.tries);
+    let next: 'continue' | 'stop' = 'continue';
+    let stars = 0;
+    if (final) {
+      this.busy = true;
+      try { ({ next, stars } = await pl.answer(item, solved)); } finally { this.busy = false; }
+    }
+    const text = solved ? feedbackText('correct', this.lang, attempts + this.view.index) : final ? UI_TEXT[this.lang].skip : feedbackText(verdict, this.lang, attempts + this.view.index);
+    this.set({
+      last: { heard: ev.heard, verdict, reason: ev.reason, similarity: ev.similarity, providerConfidence: ev.providerConfidence, engine: r.engine, transcriptionMs: r.timings.transcriptionMs, phrase: ev.phrase },
+      solved,
+      attemptsOnItem: attempts,
+      unclearStreak: learning ? 0 : this.view.unclearStreak + 1,
+      starsThisSession: this.view.starsThisSession + stars,
+      correctThisSession: this.view.correctThisSession + (solved ? 1 : 0),
+      feedback: { verdict, text },
+    });
+    const ctl = this.deps.controller;
+    const speak = this.deps.narrationOn() ? text : null;
+    if (final) {
+      const end = next === 'stop' || this.view.index >= this.items.length - 1;
+      await ctl.feedback(speak, end ? 'finish' : 'wait-question', null, this.deps.feedbackMinMs ?? 1300);
+      if (end) { this.set({ finished: true }); await this.deps.onFinish?.(); } else this.advance();
+      return;
+    }
+    if (ev.reason === 'posible-corte-final') { await ctl.feedback(null, 'retry', null); return; }
+    await ctl.feedback(speak, 'retry', this.deps.narrationOn() ? retryNarration(this.lang) : null, this.deps.feedbackMinMs ?? 1300);
+  }
+
+  private finishNow() {
+    this.set({ finished: true });
+    this.deps.controller.stop();
+    void this.deps.onFinish?.();
+  }
+
   private advance() {
     const next = this.view.index + 1;
     if (next >= this.items.length) {
-      this.set({ finished: true });
-      this.deps.controller.stop();
-      void this.deps.onFinish?.();
+      this.finishNow();
       return;
     }
     this.presentation = 0;
