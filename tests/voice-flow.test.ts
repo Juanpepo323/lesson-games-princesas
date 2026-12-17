@@ -2,7 +2,7 @@
  * Pruebas del FLUJO de voz con dobles (sin micrófono ni ASR reales).
  * Etiqueta: «prueba de flujo». No validan calidad acústica.
  */
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { SessionController } from '../src/voice/controller';
 import { SEGMENTER_PROFILES } from '../src/voice/vad';
 import type { AttemptResult } from '../src/voice/types';
@@ -234,5 +234,67 @@ describe('flujo de voz (dobles)', () => {
     expect(results).toHaveLength(1);
     expect(results[0].outcome).toEqual({ kind: 'transcript', alternatives: [{ text: 'lo' }] });
     expect(results[0].language).toBe('es-AR');
+  });
+
+  describe('motor del navegador: «Ya terminé» y «Empezar de nuevo» (prueba familiar)', () => {
+    async function readyStreaming() {
+      const input = new FakeInput();
+      const engine = new FakeStreaming() as FakeStreaming & { stops: number };
+      engine.stops = 0;
+      engine.stop = () => { engine.stops++; };
+      const narrator = new FakeNarrator();
+      narrator.autoFinish = true;
+      const ctl = new SessionController({ input, vad: new FakeVAD(), engine: engine as never, narrator, micProfile: 'procesada' }, SEGMENTER_PROFILES.reading, 'S1');
+      const results: AttemptResult[] = [];
+      ctl.onResult((r) => results.push(r));
+      ctl.ask('q1', null as unknown as string);
+      ctl.start('es');
+      await flush();
+      engine.handlers!.onAudioStart();
+      engine.handlers!.onSpeechStart();
+      await flush();
+      expect(ctl.state.phase).toBe('capturing');
+      return { ctl, engine, results };
+    }
+    it('pide al reconocedor que cierre y evalúa lo que entregó', async () => {
+      const { ctl, engine, results } = await readyStreaming();
+      const h = engine.handlers!;
+      ctl.finishSpeaking();
+      expect(engine.stops).toBe(1);
+      h.onResult({ kind: 'transcript', alternatives: [{ text: 'lo' }] });
+      h.onEnd();
+      await flush();
+      expect(results).toHaveLength(1);
+      expect(results[0].outcome.kind).toBe('transcript');
+      expect(engine.starts).toHaveLength(1); // no se reabrió solo
+    });
+    it('si el reconocedor cierra sin resultado, se evalúa como «sin voz» y no queda escuchando', async () => {
+      const { ctl, engine, results } = await readyStreaming();
+      const h = engine.handlers!;
+      ctl.finishSpeaking();
+      h.onEnd();
+      await flush();
+      expect(results).toHaveLength(1);
+      expect(results[0].outcome.kind).toBe('no-speech');
+      expect(engine.starts).toHaveLength(1);
+    });
+    it('si el navegador no responde, se cierra igual al poco tiempo', async () => {
+      const { ctl, results } = await readyStreaming();
+      vi.useFakeTimers();
+      try {
+        ctl.finishSpeaking();
+        await vi.advanceTimersByTimeAsync(3000);
+        expect(results).toHaveLength(1);
+        expect(results[0].outcome.kind).toBe('no-speech');
+      } finally { vi.useRealTimers(); }
+    });
+    it('«Empezar de nuevo» reinicia el reconocedor y descarta lo anterior', async () => {
+      const { ctl, engine, results } = await readyStreaming();
+      ctl.restartCapture();
+      await flush();
+      expect(engine.starts).toHaveLength(2);
+      expect(ctl.state.phase).toBe('ready');
+      expect(results).toHaveLength(0);
+    });
   });
 });

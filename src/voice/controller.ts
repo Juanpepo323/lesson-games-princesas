@@ -12,6 +12,8 @@ import type { AttemptResult, AudioSegment, TechnicalCode, VoiceEngine, VoiceOutc
 
 /** Tramas (20 ms) de audio real antes de poder escuchar: 300 ms para estimar el ruido del ambiente. */
 export const WARMUP_FRAMES = 15;
+/** Espera máxima a que el navegador entregue el resultado tras «Ya terminé». */
+export const FINISH_TIMEOUT_MS = 2500;
 
 export interface AudioInput {
   /** Abre el micrófono. Lanza un error con `code` TechnicalCode. Devuelve los ajustes efectivos. */
@@ -78,6 +80,8 @@ export class SessionController {
   private settings: Record<string, unknown> | null = null;
   private transcribedOnce = false;
   private streamingRestarts = 0;
+  private finishRequested = false;
+  private finishTimer: ReturnType<typeof setTimeout> | undefined;
   private listeners = new Set<ControllerListener>();
   private resultListeners = new Set<ResultListener>();
   private narrationToken = 0;
@@ -144,11 +148,40 @@ export class SessionController {
   }
   /** «Ya terminé»: cierra la captura en curso sin esperar el silencio final. */
   finishSpeaking() {
+    const engine = this.deps.engine;
+    if (engine.kind === 'streaming') {
+      // Motor del navegador: se le pide que cierre y entregue lo que escuchó; se evalúa sin esperar el silencio.
+      if (this.ctx.phase !== 'capturing' && this.ctx.phase !== 'ready') return;
+      this.finishRequested = true;
+      engine.stop();
+      clearTimeout(this.finishTimer);
+      // Si el navegador no responde, se cierra igual: «no te escuché» y se vuelve a escuchar.
+      this.finishTimer = setTimeout(() => this.closeStreamingTurn(), FINISH_TIMEOUT_MS);
+      return;
+    }
     for (const ev of this.segmenter.flush()) this.handleSegEvent(ev);
+  }
+  /** Cierra el turno del motor del navegador sin resultado (tras «Ya terminé»). */
+  private closeStreamingTurn() {
+    if (!this.finishRequested) return;
+    this.finishRequested = false;
+    clearTimeout(this.finishTimer);
+    if (this.ctx.phase !== 'capturing' && this.ctx.phase !== 'ready') return;
+    if (this.deps.engine.kind === 'streaming') this.deps.engine.abort();
+    this.engineListening = false;
+    this.streamingOutcome = { kind: 'no-speech' };
+    this.dispatch({ type: 'SEGMENT' });
   }
   /** Repetir la captura: descarta lo que se estaba escuchando y vuelve a «Te escucho». */
   restartCapture() {
-    if (this.ctx.phase === 'capturing') { this.segmenter.arm(false); this.dispatch({ type: 'SEGMENT_DISCARDED' }); }
+    if (this.ctx.phase !== 'capturing') return;
+    if (this.deps.engine.kind === 'streaming') {
+      this.finishRequested = false;
+      this.dispatch({ type: 'SEGMENT_DISCARDED' });
+      this.startStreaming(); // reinicia el reconocedor: lo dicho antes no cuenta
+      return;
+    }
+    this.segmenter.arm(false); this.dispatch({ type: 'SEGMENT_DISCARDED' });
   }
   pause() { this.dispatch({ type: 'PAUSE' }); }
   resume() { this.dispatch({ type: 'RESUME' }); }
@@ -237,6 +270,8 @@ export class SessionController {
   }
 
   private disarm() {
+    this.finishRequested = false;
+    clearTimeout(this.finishTimer);
     this.segmenter.disarm();
     if (this.deps.engine.kind === 'streaming') { this.deps.engine.abort(); this.engineListening = false; }
   }
@@ -359,11 +394,15 @@ export class SessionController {
       onSpeechStart: () => { this.speechStartAt = this.now(); this.dispatch({ type: 'SPEECH_START' }); },
       onResult: (outcome) => {
         if (this.ctx.phase !== 'ready' && this.ctx.phase !== 'capturing') return;
+        this.finishRequested = false;
+        clearTimeout(this.finishTimer);
         this.streamingOutcome = outcome;
         this.dispatch({ type: 'SEGMENT' });
       },
       onEnd: () => {
         this.engineListening = false;
+        // Terminó después de «Ya terminé» y sin resultado: se evalúa como «no te escuché» (no se reinicia solo).
+        if (this.finishRequested) { this.closeStreamingTurn(); this.emit(); return; }
         // Paciencia: si el navegador cortó por silencio, se vuelve a escuchar (con límite).
         if ((this.ctx.phase === 'ready' || this.ctx.phase === 'capturing') && this.streamingRestarts++ < 30) {
           if (this.ctx.phase === 'capturing') this.dispatch({ type: 'SEGMENT_DISCARDED' });
