@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { evaluate, alignPhrase } from '../src/core/evaluator';
+import { getLexicon } from '../src/content';
 import { similarity } from '../src/core/similarity';
 import { extractNumbers, numberToWords, parseWholeNumber } from '../src/core/numbers';
 import { tokenize } from '../src/core/normalize';
@@ -202,5 +203,32 @@ describe('números', () => {
     expect(evaluate({ kind: 'number', value: 7 }, typed('7'), ctxMathEs).verdict).toBe('correct');
     expect(evaluate({ kind: 'number', value: 7 }, typed('siete'), ctxMathEs).verdict).toBe('correct');
     expect(evaluate({ kind: 'number', value: 7 }, typed('ocho'), ctxMathEs).verdict).toBe('incorrect');
+  });
+});
+
+describe('sílabas y palabras mínimas en lectura (prueba familiar: «SU» no se aceptaba)', () => {
+  const ctxR = { lang: 'es' as const, game: 'reading' as const, lexicon: getLexicon('reading', 'es') };
+  const su = { kind: 'word' as const, accepted: ['su'], distractors: [] };
+  const v = (t: string, e = su) => evaluate(e, { alternatives: [{ text: t }], source: 'voice' }, ctxR);
+  it('acepta la sílaba dicha o estirada', () => {
+    for (const t of ['Su.', '¡Su!', 'Suu.', 'Suuu', 'su, su']) expect(v(t).verdict, t).toBe('correct');
+  });
+  it('si el reconocedor la completa con otra cosa, pide repetir y no la cuenta como error', () => {
+    for (const t of ['Sus.', 'Sur.', 'Sue.', 'Esu.']) expect(v(t).verdict, t).toBe('unclear');
+  });
+  it('un cambio de la primera letra sigue siendo error (su → tu); otra palabra conocida también (sí)', () => {
+    expect(v('Tu.').verdict).toBe('incorrect');
+    expect(v('Sí.').verdict).toBe('incorrect');
+  });
+  it('estirar no vuelve correcta una palabra con letras dobles distinta (pero ≠ perro)', () => {
+    expect(v('pero', { kind: 'word', accepted: ['perro'], distractors: [] }).verdict).not.toBe('correct');
+  });
+});
+
+describe('vocal estirada no borra consonantes dobles', () => {
+  it('perra no vale por pera', () => {
+    const ctxR = { lang: 'es' as const, game: 'reading' as const, lexicon: getLexicon('reading', 'es') };
+    expect(evaluate({ kind: 'word', accepted: ['pera'], distractors: ['perra'] }, { alternatives: [{ text: 'perra' }], source: 'voice' }, ctxR).verdict).toBe('incorrect');
+    expect(evaluate({ kind: 'word', accepted: ['gato'], distractors: [] }, { alternatives: [{ text: 'gaaato' }], source: 'voice' }, ctxR).verdict).toBe('correct');
   });
 });

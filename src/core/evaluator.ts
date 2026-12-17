@@ -28,6 +28,11 @@ export const NEAR_MISS_FLOOR = 0.5;
 export const LOW_PROVIDER_CONFIDENCE = 0.15;
 /** Palabras cortas: hasta esta longitud se aplica la regla de pares mínimos. */
 export const SHORT_WORD_MAX = 4;
+/** Sílabas y palabras mínimas: el ASR es poco confiable y un «casi» no se cuenta como error. */
+export const TINY_WORD_MAX = 3;
+
+/** Une vocales repetidas («suuu» → «su»). Las consonantes dobles no: «perra» ≠ «pera». */
+const squeeze = (w: string) => w.replace(/([aeiou])\1+/g, '$1');
 
 const ARTICLES: Record<Lang, string[]> = {
   es: ['el', 'la', 'los', 'las', 'un', 'una'],
@@ -117,6 +122,13 @@ function evalWord(exp: Extract<Expected, { kind: 'word' }>, alts: Alternative[],
   const keyJ = phoneticKey(p.joined, ctx.lang);
   const homo = accepted.find((a) => phoneticKey(a, ctx.lang) === keyP || (ctx.game === 'reading' && phoneticKey(a, ctx.lang) === keyJ));
   if (homo) return result({ ...base, verdict: 'correct', reason: 'homofono', similarity: similarity(p.cand, homo), matched: homo, alternativeIndex: 0 });
+  // 1c) Vocal estirada («suuu», «gaaato»): en castellano se unen vocales repetidas, solo si la respuesta
+  //     esperada no tiene vocales dobles. Las consonantes no se tocan (perra ≠ pera, pero ≠ perro).
+  if (ctx.lang === 'es') {
+    const sq = squeeze(p.cand);
+    const stretched = accepted.find((a) => !/([aeiou])\1/.test(a) && a === sq);
+    if (stretched && sq !== p.cand) return result({ ...base, verdict: 'correct', reason: 'alargado', similarity: similarity(p.cand, stretched), matched: stretched, alternativeIndex: 0 });
+  }
   // 2) La principal es otra palabra conocida: error claro; ninguna alternativa la corrige.
   if (others.has(p.cand)) return result({ ...base, verdict: 'incorrect', reason: 'otra-palabra', similarity: bestSim(p.cand, accepted).sim });
 
@@ -158,6 +170,12 @@ function evalWord(exp: Extract<Expected, { kind: 'word' }>, alts: Alternative[],
   // 5) Debajo del umbral.
   const cut = truncation(heardForm, accepted);
   if (cut) return result({ ...base, verdict: 'unclear', reason: cut, similarity: best.sim });
+  if (best.word.length <= TINY_WORD_MAX && ctx.game === 'reading') {
+    // Sílabas y palabras de 2–3 letras: el reconocedor suele «completarlas» con otra palabra (su → sus, sur, sue).
+    // Solo un cambio de la primera letra con el mismo largo (su → tu) es un error claro; el resto se pide repetir.
+    if (classifySingleEdit(heardForm, best.word) === 'onset-substitution') return result({ ...base, verdict: 'incorrect', reason: 'par-minimo', similarity: best.sim });
+    return result({ ...base, verdict: 'unclear', reason: 'silaba-dudosa', similarity: best.sim });
+  }
   if (best.sim >= NEAR_MISS_FLOOR) {
     // En lectura, «casi» es un error de lectura; al nombrar imágenes puede ser pronunciación/ASR: se pide repetir.
     return ctx.game === 'reading'

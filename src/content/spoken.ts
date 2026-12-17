@@ -46,12 +46,14 @@ export function reasonHint(reason: string, lang: Lang): string | null {
     'asr-alucinacion': 'Solo escuché ruido.',
     'incompleto': 'Te faltó algo.',
     'no-se': '¿Querés una pista?',
+    'silaba-dudosa': 'No estoy seguro de lo que escuché. Decilo otra vez, clarito y un poco más fuerte.',
   };
   const en: Record<string, string> = {
     'posible-corte-final': 'It looks like the end got cut. Keep going: I am still listening.',
     'posible-corte-inicio': 'It looks like the beginning got lost. Say it again.',
     'negacion': 'Just say the answer.',
     'frase-larga': 'Just say the answer, not a long sentence.',
+    'silaba-dudosa': 'I am not sure what I heard. Say it again, nice and clear.',
     'repite-la-cuenta': 'Just say the result.',
     'eco-narracion': 'I heard the game voice. Now it is your turn.',
     'asr-alucinacion': 'I only heard noise.',
