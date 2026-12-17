@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { SessionController } from '../src/voice/controller';
 import { SEGMENTER_PROFILES } from '../src/voice/vad';
 import type { AttemptResult } from '../src/voice/types';
-import { Deferred, FakeInput, FakeNarrator, FakeTranscriber, FakeVAD, flush } from './helpers/fakes';
+import { Deferred, FakeInput, FakeStreaming, FakeNarrator, FakeTranscriber, FakeVAD, flush } from './helpers/fakes';
 
 function setup(opts: { deny?: string } = {}) {
   const input = new FakeInput();
@@ -208,5 +208,31 @@ describe('flujo de voz (dobles)', () => {
     s.input.push('silence', 10);
     await flush();
     expect(s.ctl.state.phase).toBe('ready');
+  });
+
+  it('motor del navegador: pide el permiso, suelta el micrófono propio y escucha en el idioma elegido', async () => {
+    const input = new FakeInput();
+    const engine = new FakeStreaming();
+    const narrator = new FakeNarrator();
+    const ctl = new SessionController({ input, vad: new FakeVAD(), engine: engine as never, narrator, micProfile: 'procesada' }, SEGMENTER_PROFILES.reading, 'S1');
+    const results: AttemptResult[] = [];
+    ctl.onResult((r) => results.push(r));
+    ctl.ask('q1', 'Leé esta palabra en voz alta.');
+    ctl.start('es');
+    await flush();
+    expect(input.opened).toBe(1);
+    expect(input.closed).toBeGreaterThan(0); // el micrófono queda solo para el reconocedor
+    expect(ctl.state.phase).toBe('narrating');
+    expect(engine.starts).toHaveLength(0); // no escucha mientras habla el juego
+    narrator.finish();
+    await flush();
+    expect(engine.starts).toEqual(['es-AR']);
+    engine.handlers!.onAudioStart();
+    engine.handlers!.onSpeechStart();
+    engine.handlers!.onResult({ kind: 'transcript', alternatives: [{ text: 'lo' }] });
+    await flush();
+    expect(results).toHaveLength(1);
+    expect(results[0].outcome).toEqual({ kind: 'transcript', alternatives: [{ text: 'lo' }] });
+    expect(results[0].language).toBe('es-AR');
   });
 });

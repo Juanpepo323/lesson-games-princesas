@@ -122,7 +122,7 @@ export function Adults({ go }: { go: (p: string) => void }) {
         <h2>Voz y reconocimiento</h2>
         <label className="row">Motor:
           <select value={settings.engine} onChange={(e) => setSettings({ engine: e.target.value as EngineChoice })}>
-            <option value="auto">Automático (Whisper base en el dispositivo)</option>
+            <option value="auto">Automático (el del navegador si existe; si no, Whisper en el dispositivo)</option>
             <option value="local">Whisper en el dispositivo (elegir modelo)</option>
             <option value="browser" disabled={!webSpeechAvailable()}>Reconocimiento del navegador{webSpeechAvailable() ? '' : ' (no disponible)'}</option>
             <option value="server">Servidor propio (requiere configuración)</option>

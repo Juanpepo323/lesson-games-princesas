@@ -181,8 +181,16 @@ export class SessionController {
       // Si mientras se abría el micrófono el motor falló (error en pantalla), o la sesión terminó, se suelta.
       if (this.ctx.phase === 'completed' || this.ctx.phase === 'error' || this.ctx.sessionId !== sessionAtOpen) { this.deps.input.close(); return; }
       this.settings = settings;
+      if (this.deps.engine.kind === 'streaming') {
+        // Motor del navegador: el permiso ya se pidió dentro del toque en «Empezar»; se suelta el micrófono
+        // para que lo use solo el reconocedor (en Android, dos capturas a la vez pueden dejarlo sin sonido).
+        // «Te escucho» espera a que el reconocedor avise que recibe audio (onaudiostart).
+        this.deps.input.close();
+        this.dispatch({ type: 'MIC_GRANTED' });
+        this.dispatch({ type: 'AUDIO_FLOWING' });
+        return;
+      }
       this.dispatch({ type: 'MIC_GRANTED' });
-      if (this.deps.engine.kind === 'streaming') this.dispatch({ type: 'AUDIO_FLOWING' });
     } catch (e) {
       const code = errCode(e);
       // Apertura cancelada a propósito (salida o error del motor ya mostrado): no tapar el error real.

@@ -166,6 +166,9 @@ export function Play({ game, lang, stage, go }: { game: GameId; lang: Lang; stag
             {engine.kind === 'segment' && fallbackEngine() && (
               <button className="btn" onClick={() => { void setSettings({ engine: 'browser' }).then(() => go(`jugar/${game}/${lang}/${stage}/${Date.now().toString(36)}`)); }}>Usar el reconocimiento del navegador</button>
             )}
+            {engine.kind === 'streaming' && (
+              <button className="btn" onClick={() => { void setSettings({ engine: 'local' }).then(() => go(`jugar/${game}/${lang}/${stage}/${Date.now().toString(36)}`)); }}>Reconocer en el dispositivo</button>
+            )}
             <button className="btn" onClick={() => { setTyping(true); session.start(true); }}>Responder escribiendo</button>
           </div>
         </div>

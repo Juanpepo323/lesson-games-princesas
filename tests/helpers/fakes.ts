@@ -82,3 +82,17 @@ export class FakeNarrator implements NarratorLike {
 
 export const tick = () => new Promise((r) => setTimeout(r, 0));
 export async function flush(n = 5) { for (let i = 0; i < n; i++) await tick(); }
+
+/** Reconocedor del navegador simulado (Web Speech). Valida el FLUJO, no el reconocimiento. */
+export class FakeStreaming {
+  readonly kind = 'streaming' as const;
+  readonly id = 'navegador';
+  readonly where = 'servicio' as const;
+  handlers: import('../../src/voice/types').StreamingHandlers | null = null;
+  starts: string[] = [];
+  aborts = 0;
+  start(locale: string, h: import('../../src/voice/types').StreamingHandlers) { this.starts.push(locale); this.handlers = h; }
+  abort() { this.aborts++; this.handlers = null; }
+  stop() { this.handlers = null; }
+  dispose() {}
+}

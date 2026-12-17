@@ -12,13 +12,16 @@ import type { VoiceEngine } from './types';
 const cache = new Map<string, VoiceEngine>();
 
 export function resolveEngine(choice: EngineChoice, model: ModelChoice): VoiceEngine {
-  const key = choice === 'auto' ? `local:whisper-base` : choice === 'local' ? `local:${model}` : choice;
+  // Automático: el reconocedor del sistema (Google en Android/Chrome, Apple en iPhone/Safari) cuando existe,
+  // como hace Duolingo; si no, Whisper en el dispositivo.
+  if (choice === 'auto') return resolveEngine(webSpeechAvailable() ? 'browser' : 'local', 'whisper-base');
+  const key = choice === 'local' ? `local:${model}` : choice;
   const hit = cache.get(key);
   if (hit) return hit;
   let e: VoiceEngine;
   if (choice === 'browser') e = new WebSpeechEngine();
   else if (choice === 'server') e = new ServerEngine();
-  else e = new WhisperLocalEngine(choice === 'auto' ? 'whisper-base' : model);
+  else e = new WhisperLocalEngine(model);
   cache.set(key, e);
   return e;
 }
