@@ -34,10 +34,10 @@ describe('superhéroes', () => {
     expect(catalogItem('lilac')!.price).toBe(0);
   });
 
-  it('conjuntos iniciales: princesas con el vestido remendado, héroes solo con pijama y capa de toalla', () => {
+  it('conjuntos iniciales: princesas solo con el vestido remendado, héroes solo con pijama y capa de toalla', () => {
     const o = defaultOutfits();
     expect(Object.keys(o).sort()).toEqual(DOLLS.map((d) => d.id).sort());
-    expect(o.luna).toEqual({ dress: 'lilac', crown: 'bow', extra: 'none' });
+    expect(o.luna).toEqual({ dress: 'lilac', crown: 'head-none', extra: 'none' });
     expect(o.rayo).toEqual({ dress: 'pijama-capa', crown: 'head-none', extra: 'none' });
   });
 

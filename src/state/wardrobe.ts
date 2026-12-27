@@ -57,7 +57,7 @@ export const CATALOG: CatalogItem[] = [
   { id: 'aurora', slot: 'dress', name: 'Vestido aurora', price: 12, colors: ['#7fd6c2', '#7a5cc9'], description: 'Tornasolado, con estrellitas y cintas de luz.' },
   // Coronas
   { id: 'head-none', slot: 'crown', name: 'Nada en la cabeza', price: 0, colors: ['#000000', '#000000'], world: 'both', description: 'Así, al natural.' },
-  { id: 'bow', slot: 'crown', name: 'Moño', price: 0, colors: ['#d9534f', '#a33a37'], legacy: true, description: 'Un moño sencillo.' },
+  { id: 'bow', slot: 'crown', name: 'Moño', price: 2, colors: ['#d9534f', '#a33a37'], legacy: true, description: 'Un moño sencillo.' },
   { id: 'tiara', slot: 'crown', name: 'Tiara', price: 4, colors: ['#e6e6ef', '#a9abc4'], legacy: true, description: 'Plateada y liviana.' },
   { id: 'flowers-crown', slot: 'crown', name: 'Corona de flores', price: 7, colors: ['#f6c945', '#e27396'], description: 'Flores del jardín del castillo.' },
   { id: 'ruby', slot: 'crown', name: 'Corona de rubí', price: 9, colors: ['#f0c94a', '#c0233a'], legacy: true, description: 'Dorada con una piedra roja.' },
@@ -82,8 +82,8 @@ export const CATALOG: CatalogItem[] = [
   { id: 'robot', slot: 'extra', world: 'heroes', name: 'Robot ayudante', price: 18, colors: ['#9fb4c7', '#4c6a85'], description: 'Sabe contar hasta un millón.' },
 ];
 
-/** Conjunto inicial de las princesas (vestido remendado, moño, nada). */
-export const DEFAULT_OUTFIT: Record<Slot, string> = { dress: 'lilac', crown: 'bow', extra: 'none' };
+/** Conjunto inicial de las princesas: solo el vestido remendado. */
+export const DEFAULT_OUTFIT: Record<Slot, string> = { dress: 'lilac', crown: 'head-none', extra: 'none' };
 export const DEFAULT_OUTFITS: Record<World, Record<Slot, string>> = {
   princesas: DEFAULT_OUTFIT,
   heroes: { dress: 'pijama-capa', crown: 'head-none', extra: 'none' },
