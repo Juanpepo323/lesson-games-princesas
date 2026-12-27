@@ -14,8 +14,10 @@ interface StageContent { kind: 'word' | 'phrase'; case: CaseKind; items: Record<
 const CONTENT: Record<number, StageContent> = {
   1: {
     kind: 'word', case: 'upper', items: {
-      es: ['ma', 'me', 'mi', 'mo', 'mu', 'pa', 'pe', 'pi', 'po', 'pu', 'sa', 'se', 'si', 'so', 'su', 'la', 'le', 'li', 'lo', 'lu'],
-      en: ['at', 'in', 'up', 'on', 'it', 'an', 'am', 'is', 'us', 'go', 'my', 'we', 'me', 'he', 'be', 'do', 'if', 'of', 'as', 'ox'],
+      // Palabras muy cortas, comunes y concretas (no sílabas sueltas: el reconocedor las confunde).
+      es: ['sol', 'pan', 'mar', 'luz', 'pez', 'oso', 'uva', 'ojo', 'pie', 'miel', 'mamá', 'papá', 'bebé', 'mapa', 'mono', 'puma', 'lupa', 'pala', 'auto', 'loro'],
+      // Sin homófonos (bee/be, eye/I, nose/knows) para que una lectura correcta no se rechace.
+      en: ['mom', 'dad', 'baby', 'boy', 'car', 'toy', 'ball', 'egg', 'cow', 'owl', 'sock', 'pie', 'zoo', 'duck', 'bird', 'hand', 'foot', 'door', 'lion', 'goat'],
     },
   },
   2: {
@@ -72,7 +74,9 @@ const MINIMAL_PAIRS: Record<Lang, Record<string, string[]>> = {
     sol: ['sal', 'col'], mar: ['par', 'bar', 'mal'], pan: ['pon', 'pin', 'plan'], luz: ['cruz', 'tus'], oso: ['uso', 'ojo', 'osa'], uva: ['una', 'uña'], ojo: ['oso', 'rojo', 'hoja'],
     nido: ['nudo', 'nada'], perro: ['pero', 'cerro', 'pera'], dado: ['dedo', 'nado'], hoja: ['ojo', 'roja', 'hora'], nube: ['sube', 'nabo'],
     plato: ['pato', 'plata', 'gato'], tren: ['tres', 'ten'], flor: ['for', 'olor'], cruz: ['luz', 'cruce'], clavo: ['clava', 'lavo'],
-    ma: ['pa', 'la', 'na', 'me', 'mi'], pa: ['ma', 'ba', 'la'], la: ['ma', 'pa', 'le'], sa: ['pa', 'la', 'ma'],
+    pez: ['pie', 'mes', 'vez'], pie: ['pez', 'pío'], miel: ['mil', 'mía'], mama: ['papa', 'cama', 'mapa'], papa: ['mama', 'pala', 'mapa'],
+    mapa: ['papa', 'mama', 'nada'], mono: ['mano', 'moño', 'mozo'], puma: ['pluma', 'pura'], lupa: ['luna', 'lima', 'sopa'], pala: ['palo', 'bala', 'sala'],
+    auto: ['alto', 'acto'], loro: ['lobo', 'oro', 'toro'],
   },
   en: {
     cat: ['cap', 'cut', 'hat', 'bat', 'can', 'cot', 'kit', 'car', 'cats'], dog: ['dig', 'dot', 'log', 'fog', 'duck'], sun: ['run', 'fun', 'bun', 'sum'], hat: ['cat', 'hot', 'hut', 'ham', 'had'],
@@ -81,12 +85,14 @@ const MINIMAL_PAIRS: Record<Lang, Record<string, string[]>> = {
     bat: ['cat', 'bad', 'but', 'pat', 'bet'], fan: ['van', 'fun', 'pan', 'fin'], jam: ['ham', 'gem'], bug: ['big', 'bag', 'rug', 'mug'],
     fish: ['dish', 'wish', 'fist'], ship: ['sheep', 'chip', 'shop'], shop: ['ship', 'chop'], chin: ['shin', 'chip'], moon: ['noon', 'moan'], book: ['look', 'cook'], cake: ['lake', 'make'], kite: ['bite', 'kit'],
     frog: ['fog', 'from'], tree: ['three', 'free'], star: ['stair', 'car'], flag: ['flak', 'bag'], drum: ['dumb', 'from'], crab: ['grab', 'cab'], plum: ['plump', 'bum'],
-    at: ['it', 'an', 'up'], in: ['on', 'an'], up: ['at', 'us'], on: ['in', 'an'], it: ['at', 'is'],
+    mom: ['mop', 'map'], dad: ['bad', 'did', 'dead'], boy: ['toy', 'buy'], car: ['cat', 'far', 'jar'], toy: ['boy', 'tie'], egg: ['leg', 'bag'],
+    cow: ['how', 'car'], owl: ['all', 'bowl'], sock: ['sack', 'rock'], duck: ['dock', 'luck'], bird: ['bed', 'bud'], hand: ['sand', 'band'],
+    foot: ['food', 'boot'], door: ['floor', 'poor'], goat: ['coat', 'boat'], ball: ['bowl', 'bell', 'doll'],
   },
 };
 
 export const READING_STAGES: StageDef[] = [
-  { game: 'reading', stage: 1, skill: 'silabas', title: { es: 'Sílabas', en: 'Tiny words' }, description: 'Sílabas directas (ES) / palabras de dos letras (EN), en mayúsculas.', prerequisites: [] },
+  { game: 'reading', stage: 1, skill: 'palabras-cortas', title: { es: 'Palabras cortas', en: 'First words' }, description: 'Palabras muy cortas y fáciles, en mayúsculas.', prerequisites: [] },
   { game: 'reading', stage: 2, skill: 'palabras-simples', title: { es: 'Palabras simples', en: 'Simple words' }, description: 'Dos sílabas / CVC. Incluye GATO/CAT con pares mínimos.', prerequisites: [1] },
   { game: 'reading', stage: 3, skill: 'palabras-largas', title: { es: 'Palabras largas', en: 'Long words' }, description: 'Tres o más sílabas.', prerequisites: [2] },
   { game: 'reading', stage: 4, skill: 'grupos-consonanticos', title: { es: 'Grupos PL, TR, BR…', en: 'Blends' }, description: 'Grupos consonánticos.', prerequisites: [2] },

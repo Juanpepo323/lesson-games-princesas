@@ -165,9 +165,25 @@ describe('pares mínimos de lectura', () => {
   });
   it('homófonos de lectura: casa/caza, vaca/baca, sun/son se aceptan', () => {
     const find = (lang: Lang, w: string) => getItems('reading', lang).find((i) => i.expected.kind === 'word' && i.expected.accepted[0] === w)!;
-    for (const [lang, w, heard] of [['es', 'casa', 'caza'], ['es', 'vaca', 'baca'], ['en', 'sun', 'son'], ['en', 'be', 'bee']] as const) {
+    for (const [lang, w, heard] of [['es', 'casa', 'caza'], ['es', 'vaca', 'baca'], ['en', 'sun', 'son']] as const) {
       const item = find(lang, w);
       expect(evaluate(item.expected, { alternatives: [{ text: heard }], source: 'voice' }, ctx(item)).verdict, `${w}/${heard}`).toBe('correct');
+    }
+  });
+});
+
+describe('lectura, etapa 1: palabras cortas (sin sílabas sueltas)', () => {
+  it('20 palabras por idioma, todas palabras reales de 3 a 4 letras, y la palabra leída se acepta', () => {
+    for (const lang of ['es', 'en'] as const) {
+      const items = getStageItems('reading', lang, 1);
+      expect(items).toHaveLength(20);
+      for (const it of items) {
+        if (it.expected.kind !== 'word') throw new Error('esperaba palabra');
+        const w = it.expected.accepted[0];
+        expect(w.length, w).toBeGreaterThanOrEqual(3);
+        expect(w.length, w).toBeLessThanOrEqual(4);
+        expect(evaluate(it.expected, { alternatives: [{ text: `${it.example}.` }], source: 'voice' }, ctx(it)).verdict, w).toBe('correct');
+      }
     }
   });
 });

@@ -3,7 +3,7 @@
 Juegos de aprendizaje por voz para chicas y chicos de 5 a 10 años, en castellano (es-AR) e inglés (en-US):
 
 - **¿Qué ves?** Nombrar dibujos: de animales y objetos a categorías, colores, cantidades, dos elementos y acciones.
-- **Leé en voz alta.** De sílabas a palabras, grupos consonánticos, minúsculas, frases y oraciones.
+- **Leé en voz alta.** De palabras cortas y fáciles a palabras largas, grupos consonánticos, minúsculas, frases y oraciones.
 - **Hacé la cuenta.** Conteo, sumas y restas, decenas y llevadas, grupos, reparto y problemas de dos pasos.
 
 Cada juego tiene 8 etapas con 20 tarjetas por etapa e idioma, más repaso y dificultad que se adapta. La primera vez que se entra a un juego en un idioma se ofrece una **prueba de nivel** de hasta 10 preguntas (2 por cada una de las etapas 1–5) para saltear lo que ya se sabe.

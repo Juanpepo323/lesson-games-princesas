@@ -216,9 +216,9 @@ describe('sílabas y palabras mínimas en lectura (prueba familiar: «SU» no se
   it('si el reconocedor la completa con otra cosa, pide repetir y no la cuenta como error', () => {
     for (const t of ['Sus.', 'Sur.', 'Sue.', 'Esu.']) expect(v(t).verdict, t).toBe('unclear');
   });
-  it('un cambio de la primera letra sigue siendo error (su → tu); otra palabra conocida también (sí)', () => {
+  it('un cambio de la primera letra sigue siendo error (su → tu); otra palabra conocida también (pan)', () => {
     expect(v('Tu.').verdict).toBe('incorrect');
-    expect(v('Sí.').verdict).toBe('incorrect');
+    expect(v('Pan.').verdict).toBe('incorrect');
   });
   it('estirar no vuelve correcta una palabra con letras dobles distinta (pero ≠ perro)', () => {
     expect(v('pero', { kind: 'word', accepted: ['perro'], distractors: [] }).verdict).not.toBe('correct');
