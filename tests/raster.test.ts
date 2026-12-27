@@ -21,7 +21,7 @@ describe('arte en imágenes', () => {
     // Todo lo que está a la venta tiene imagen: las figuritas, la suya; los vestidos y trajes, al menos
     // un personaje de su mundo con él (no quedan prendas con el dibujo vectorial viejo).
     for (const c of CATALOG) {
-      if (c.id === 'none') continue;
+      if (c.id === 'none' || c.id === 'head-none') continue;
       if (c.slot === 'dress') expect(Object.keys(manifest.characters).some((k) => k.endsWith(`__${c.id}`)), c.id).toBe(true);
       else expect(hasItemArt(c.id) && !!ITEM_PLACE[c.id], c.id).toBe(true);
     }

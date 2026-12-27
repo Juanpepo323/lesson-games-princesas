@@ -86,7 +86,7 @@ export function Wardrobe({ go }: { go: (p: string) => void }) {
                     ? <span className="swatch has-art dress" aria-hidden="true"><img src={artUrl(`${doll}__${c.id}`)} alt="" /></span>
                     : hasItemArt(c.id)
                     ? <span className="swatch has-art" aria-hidden="true"><img src={artUrl(c.id)} alt="" /></span>
-                    : <span className="swatch" style={{ background: c.id === 'none' ? 'transparent' : `linear-gradient(135deg, ${c.colors[0]}, ${c.colors[1]})` }} aria-hidden="true" />}
+                    : <span className="swatch" style={{ background: c.id === 'none' || c.id === 'head-none' ? 'transparent' : `linear-gradient(135deg, ${c.colors[0]}, ${c.colors[1]})` }} aria-hidden="true" />}
                   <span className="item-text"><strong>{c.name}</strong><small>{c.description}</small></span>
                   <button className={`btn ${owned ? '' : 'primary'}`} disabled={busy || worn || (!owned && balance < c.price)} onClick={() => act(c.id)}
                     aria-label={worn ? `${c.name}: puesto` : owned ? `Ponerse ${c.name}` : `Comprar ${c.name} por ${c.price} estrellas`}>

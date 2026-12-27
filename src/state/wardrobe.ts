@@ -56,6 +56,7 @@ export const CATALOG: CatalogItem[] = [
   { id: 'lilac', slot: 'dress', name: 'Vestido remendado', price: 0, colors: ['#a99bb8', '#7e6f8e'], legacy: true, description: 'El de siempre: gastado, con parches. Todo viaje empieza así.' },
   { id: 'aurora', slot: 'dress', name: 'Vestido aurora', price: 12, colors: ['#7fd6c2', '#7a5cc9'], description: 'Tornasolado, con estrellitas y cintas de luz.' },
   // Coronas
+  { id: 'head-none', slot: 'crown', name: 'Nada en la cabeza', price: 0, colors: ['#000000', '#000000'], world: 'both', description: 'Así, al natural.' },
   { id: 'bow', slot: 'crown', name: 'Moño', price: 0, colors: ['#d9534f', '#a33a37'], legacy: true, description: 'Un moño sencillo.' },
   { id: 'tiara', slot: 'crown', name: 'Tiara', price: 4, colors: ['#e6e6ef', '#a9abc4'], legacy: true, description: 'Plateada y liviana.' },
   { id: 'flowers-crown', slot: 'crown', name: 'Corona de flores', price: 7, colors: ['#f6c945', '#e27396'], description: 'Flores del jardín del castillo.' },
@@ -75,7 +76,7 @@ export const CATALOG: CatalogItem[] = [
   { id: 'pijama-capa', slot: 'dress', world: 'heroes', name: 'Pijama con capa de toalla', price: 0, colors: ['#9fb3c8', '#e0883a'], description: 'El primero de todos: pijama y una toalla de capa. Todo héroe empieza así.' },
   { id: 'traje-noche', slot: 'dress', world: 'heroes', name: 'Traje de la noche', price: 12, colors: ['#2d3570', '#151a42'], description: 'Azul profundo con estrellas: para patrullar de noche.' },
   // Máscaras y cascos
-  { id: 'antifaz', slot: 'crown', world: 'heroes', name: 'Antifaz de tela', price: 0, colors: ['#2b2b3a', '#d9453b'], description: 'Con tiras que flamean al correr.' },
+  { id: 'antifaz', slot: 'crown', world: 'heroes', name: 'Antifaz de tela', price: 4, colors: ['#2b2b3a', '#d9453b'], description: 'Con tiras que flamean al correr.' },
   { id: 'casco-estelar', slot: 'crown', world: 'heroes', name: 'Casco alado', price: 22, colors: ['#ffd84d', '#e09b00'], description: 'Dorado, con alas y una estrella.' },
   // Equipo
   { id: 'robot', slot: 'extra', world: 'heroes', name: 'Robot ayudante', price: 18, colors: ['#9fb4c7', '#4c6a85'], description: 'Sabe contar hasta un millón.' },
@@ -85,7 +86,7 @@ export const CATALOG: CatalogItem[] = [
 export const DEFAULT_OUTFIT: Record<Slot, string> = { dress: 'lilac', crown: 'bow', extra: 'none' };
 export const DEFAULT_OUTFITS: Record<World, Record<Slot, string>> = {
   princesas: DEFAULT_OUTFIT,
-  heroes: { dress: 'pijama-capa', crown: 'antifaz', extra: 'none' },
+  heroes: { dress: 'pijama-capa', crown: 'head-none', extra: 'none' },
 };
 
 export function itemWorld(item: CatalogItem): World | 'both' {

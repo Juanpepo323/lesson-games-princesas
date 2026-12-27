@@ -34,11 +34,11 @@ describe('superhéroes', () => {
     expect(catalogItem('lilac')!.price).toBe(0);
   });
 
-  it('conjuntos iniciales: princesas con el vestido remendado, héroes con pijama y capa de toalla', () => {
+  it('conjuntos iniciales: princesas con el vestido remendado, héroes solo con pijama y capa de toalla', () => {
     const o = defaultOutfits();
     expect(Object.keys(o).sort()).toEqual(DOLLS.map((d) => d.id).sort());
     expect(o.luna).toEqual({ dress: 'lilac', crown: 'bow', extra: 'none' });
-    expect(o.rayo).toEqual({ dress: 'pijama-capa', crown: 'antifaz', extra: 'none' });
+    expect(o.rayo).toEqual({ dress: 'pijama-capa', crown: 'head-none', extra: 'none' });
   });
 
   it('no se puede poner un objeto de otro mundo; «Sin accesorio» sirve para todos', () => {
@@ -47,7 +47,7 @@ describe('superhéroes', () => {
     const r = buyItem(p, 'tiara');
     expect(r.ok).toBe(true);
     p = r.profile;
-    expect(equipItem(p, 'rayo', 'tiara').outfits.rayo.crown).toBe('antifaz');
+    expect(equipItem(p, 'rayo', 'tiara').outfits.rayo.crown).toBe('head-none');
     expect(equipItem(p, 'luna', 'tiara').outfits.luna.crown).toBe('tiara');
     p = buyItem(p, 'robot').profile;
     expect(equipItem(p, 'rayo', 'robot').outfits.rayo.extra).toBe('robot');
@@ -71,7 +71,7 @@ describe('superhéroes', () => {
     const n = normalizeProfile(raw)!;
     expect(n.doll).toBe('volcan');
     expect(n.worldChosen).toBe(true);
-    expect(n.outfits.volcan).toEqual({ dress: 'pijama-capa', crown: 'antifaz', extra: 'robot' });
+    expect(n.outfits.volcan).toEqual({ dress: 'pijama-capa', crown: 'head-none', extra: 'robot' });
     // Un guardado viejo sin superhéroes se completa con sus conjuntos iniciales.
     delete raw.outfits.rayo;
     expect(normalizeProfile(raw)!.outfits.rayo.dress).toBe('pijama-capa');
