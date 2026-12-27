@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Character } from '../art/Character';
-import { artUrl, hasItemArt } from '../art/raster';
+import { artUrl, hasDressArt, hasItemArt } from '../art/raster';
 import { CATALOG, WORLDS, dollInfo, dollsOf, fitsWorld, type Slot, type World } from '../state/wardrobe';
 import { starBalance } from '../state/schema';
 import { buyItem, equipItem } from '../state/store';
@@ -63,6 +63,9 @@ export function Wardrobe({ go }: { go: (p: string) => void }) {
         <div className="stage-doll">
           <Character doll={doll} outfit={outfit} size={250} />
           <p className="muted small">{dollInfo(doll).blurb}</p>
+          {!hasDressArt(doll, outfit.dress) && (
+            <p className="muted small" role="note">Todavía no hay dibujo de {dollInfo(doll).name} con «{CATALOG.find((c) => c.id === outfit.dress)?.name}»: por ahora se {world === 'heroes' ? 'lo' : 'la'} ve con otra ropa.</p>
+          )}
         </div>
         <div className="shop">
           <div className="tabs" role="tablist">
@@ -73,12 +76,15 @@ export function Wardrobe({ go }: { go: (p: string) => void }) {
           <p className="balance">Tenés ⭐ {balance}. Las estrellas se ganan jugando; no hay compras con dinero.</p>
           {msg && <p className="banner soft" role="status">{msg}</p>}
           <ul className="items">
-            {CATALOG.filter((c) => c.slot === slot && fitsWorld(c, world)).map((c) => {
+            {/* Un vestido aparece solo si hay imagen de este personaje con él. */}
+            {CATALOG.filter((c) => c.slot === slot && fitsWorld(c, world) && (c.slot !== 'dress' || hasDressArt(doll, c.id))).map((c) => {
               const owned = c.price === 0 || !!profile.owned[c.id];
               const worn = outfit[c.slot] === c.id;
               return (
                 <li key={c.id} className={`shop-item ${worn ? 'worn' : ''}`}>
-                  {hasItemArt(c.id)
+                  {c.slot === 'dress'
+                    ? <span className="swatch has-art dress" aria-hidden="true"><img src={artUrl(`${doll}__${c.id}`)} alt="" /></span>
+                    : hasItemArt(c.id)
                     ? <span className="swatch has-art" aria-hidden="true"><img src={artUrl(c.id)} alt="" /></span>
                     : <span className="swatch" style={{ background: c.id === 'none' ? 'transparent' : `linear-gradient(135deg, ${c.colors[0]}, ${c.colors[1]})` }} aria-hidden="true" />}
                   <span className="item-text"><strong>{c.name}</strong><small>{c.description}</small></span>

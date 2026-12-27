@@ -4,7 +4,19 @@
       600,
       900
     ],
+    "cometa__traje-noche": [
+      600,
+      900
+    ],
+    "luna__aurora": [
+      600,
+      900
+    ],
     "luna__lilac": [
+      600,
+      900
+    ],
+    "mila__aurora": [
       600,
       900
     ],
@@ -15,9 +27,73 @@
     "rayo__pijama-capa": [
       600,
       900
+    ],
+    "rayo__traje-noche": [
+      600,
+      900
+    ],
+    "sol__aurora": [
+      600,
+      900
+    ],
+    "volcan__pijama-capa": [
+      600,
+      900
+    ],
+    "volcan__traje-noche": [
+      600,
+      900
     ]
   },
   "items": {
+    "antifaz": [
+      420,
+      136
+    ],
+    "bow": [
+      420,
+      364
+    ],
+    "casco-estelar": [
+      420,
+      346
+    ],
+    "dragon": [
+      420,
+      409
+    ],
+    "flowers-crown": [
+      420,
+      197
+    ],
+    "flowers": [
+      357,
+      420
+    ],
+    "lantern": [
+      323,
+      420
+    ],
+    "map": [
+      420,
+      343
+    ],
+    "moon": [
+      420,
+      267
+    ],
+    "robot": [
+      391,
+      420
+    ],
+    "ruby": [
+      420,
+      287
+    ],
+    "star": [
+      420,
+      235
+    ],
     "tiara": [
       420,
       253

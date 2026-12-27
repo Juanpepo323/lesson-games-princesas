@@ -17,13 +17,13 @@ import { SEGMENTER_PROFILES } from '../src/voice/vad';
 import { FakeInput, FakeNarrator, FakeTranscriber, FakeVAD, flush } from './helpers/fakes';
 
 describe('superhéroes', () => {
-  it('3 princesas y 3 superhéroes, cada mundo con su catálogo completo y gratis de inicio', () => {
+  it('3 princesas y 3 superhéroes, cada mundo con su catálogo y gratis de inicio', () => {
     expect(dollsOf('princesas').map((d) => d.id)).toEqual(['luna', 'mila', 'sol']);
     expect(dollsOf('heroes').map((d) => d.id)).toEqual(['rayo', 'cometa', 'volcan']);
     for (const w of ['princesas', 'heroes'] as const) {
       for (const slot of ['dress', 'crown', 'extra'] as const) {
         const items = CATALOG.filter((c) => c.slot === slot && fitsWorld(c, w));
-        expect(items.length).toBeGreaterThanOrEqual(7);
+        expect(items.length).toBeGreaterThanOrEqual(2);
         const def = catalogItem(DEFAULT_OUTFITS[w][slot])!;
         expect(def.price).toBe(0);
         expect(fitsWorld(def, w)).toBe(true);
@@ -38,23 +38,27 @@ describe('superhéroes', () => {
     const o = defaultOutfits();
     expect(Object.keys(o).sort()).toEqual(DOLLS.map((d) => d.id).sort());
     expect(o.luna).toEqual({ dress: 'lilac', crown: 'bow', extra: 'none' });
-    expect(o.rayo).toEqual({ dress: 'pijama-capa', crown: 'antifaz-carton', extra: 'none' });
+    expect(o.rayo).toEqual({ dress: 'pijama-capa', crown: 'antifaz', extra: 'none' });
   });
 
   it('no se puede poner un objeto de otro mundo; «Sin accesorio» sirve para todos', () => {
     let p = newProfile('Prueba', 'rayo', true);
-    p.legacyStars = 30;
+    p.legacyStars = 40;
     const r = buyItem(p, 'tiara');
     expect(r.ok).toBe(true);
     p = r.profile;
-    expect(equipItem(p, 'rayo', 'tiara').outfits.rayo.crown).toBe('antifaz-carton');
+    expect(equipItem(p, 'rayo', 'tiara').outfits.rayo.crown).toBe('antifaz');
     expect(equipItem(p, 'luna', 'tiara').outfits.luna.crown).toBe('tiara');
-    p = buyItem(p, 'escudo').profile;
-    expect(equipItem(p, 'rayo', 'escudo').outfits.rayo.extra).toBe('escudo');
-    expect(equipItem(p, 'mila', 'escudo').outfits.mila.extra).toBe('none');
-    expect(equipItem(equipItem(p, 'rayo', 'escudo'), 'rayo', 'none').outfits.rayo.extra).toBe('none');
+    p = buyItem(p, 'robot').profile;
+    expect(equipItem(p, 'rayo', 'robot').outfits.rayo.extra).toBe('robot');
+    expect(equipItem(p, 'mila', 'robot').outfits.mila.extra).toBe('none');
+    expect(equipItem(equipItem(p, 'rayo', 'robot'), 'rayo', 'none').outfits.rayo.extra).toBe('none');
+    // Mapa, farol y dragoncito sirven en los dos mundos.
+    p = buyItem(p, 'map').profile;
+    expect(equipItem(p, 'rayo', 'map').outfits.rayo.extra).toBe('map');
+    expect(equipItem(p, 'mila', 'map').outfits.mila.extra).toBe('map');
     // Las estrellas son una sola bolsa para los dos mundos.
-    expect(starBalance(p)).toBe(30 - 4 - 6);
+    expect(starBalance(p)).toBe(40 - 4 - 18 - 10);
   });
 
   it('normalizar: acepta héroes, descarta conjuntos cruzados y recuerda la elección de mundo', () => {
@@ -67,7 +71,7 @@ describe('superhéroes', () => {
     const n = normalizeProfile(raw)!;
     expect(n.doll).toBe('volcan');
     expect(n.worldChosen).toBe(true);
-    expect(n.outfits.volcan).toEqual({ dress: 'pijama-capa', crown: 'antifaz-carton', extra: 'robot' });
+    expect(n.outfits.volcan).toEqual({ dress: 'pijama-capa', crown: 'antifaz', extra: 'robot' });
     // Un guardado viejo sin superhéroes se completa con sus conjuntos iniciales.
     delete raw.outfits.rayo;
     expect(normalizeProfile(raw)!.outfits.rayo.dress).toBe('pijama-capa');

@@ -23,12 +23,14 @@ describe('migración desde loro-club/jugador/v2', () => {
     const p = Object.values(m.save.profiles)[0];
     expect(m.migrated).toBe(true);
     expect(p.doll).toBe('mila');
-    expect(Object.keys(p.owned).sort()).toEqual(['pink', 'tiara', 'wand']);
-    expect(p.outfits.mila).toEqual({ dress: 'pink', crown: 'tiara', extra: 'wand' });
+    // El vestido rosa ya no existe: se conserva como legacy:pink y sus 4 estrellas vuelven al saldo.
+    expect(Object.keys(p.owned).sort()).toEqual(['legacy:pink', 'tiara', 'wand']);
+    expect(p.outfits.mila).toEqual({ dress: 'lilac', crown: 'tiara', extra: 'wand' });
     expect(p.outfits.luna.dress).toBe('lilac');
-    // Ganado en la base: 13+4+24+0+2+0 = 43; gastado 4+4+6 = 14 → saldo 29 (igual que en la base).
+    expect(m.notes.join(' ')).toContain('pink');
+    // Ganado en la base: 13+4+24+0+2+0 = 43; gastado tiara 4 + varita 6 = 10 → saldo 33.
     expect(starsEarned(p)).toBe(43);
-    expect(starBalance(p)).toBe(29);
+    expect(starBalance(p)).toBe(33);
     expect(m.save.settings.narration).toBe(false);
     expect(m.save.settings.engine).toBe('local');
     expect(m.backups['reino-estrellas/respaldo/loro-club/jugador/v2']).toBe(LEGACY_PLAYER);
@@ -65,7 +67,7 @@ describe('migración desde loro-club/jugador/v2', () => {
     const again = new GameStore(backend, null);
     await again.load();
     expect(again.profile.name).toBe('Estrella');
-    expect(starBalance(again.profile)).toBe(29);
+    expect(starBalance(again.profile)).toBe(33);
   });
 });
 
@@ -86,16 +88,16 @@ describe('estrellas y compras idempotentes', () => {
   it('doble clic en comprar descuenta una sola vez', () => {
     let p = newProfile();
     p.legacyStars = 10;
-    const a = buyItem(p, 'pink'); p = a.profile;
-    const b = buyItem(p, 'pink'); p = b.profile;
+    const a = buyItem(p, 'tiara'); p = a.profile;
+    const b = buyItem(p, 'tiara'); p = b.profile;
     expect(a.ok && !a.alreadyOwned).toBe(true);
     expect(b.ok && b.alreadyOwned).toBe(true);
     expect(starBalance(p)).toBe(6);
-    expect(buyItem(p, 'aurora').ok).toBe(false);
+    expect(buyItem(p, 'star').ok).toBe(false);
   });
   it('no se puede equipar lo no comprado; el remendado siempre', () => {
     const p = newProfile();
-    expect(equipItem(p, 'luna', 'midnight').outfits.luna.dress).toBe('lilac');
+    expect(equipItem(p, 'luna', 'aurora').outfits.luna.dress).toBe('lilac');
     const p2 = equipItem(p, 'luna', 'lilac');
     expect(p2.outfits.luna.dress).toBe('lilac');
   });
@@ -106,11 +108,11 @@ describe('estrellas y compras idempotentes', () => {
     await s1.updateProfile((p) => { p.legacyStars = 12; });
     const s2 = new GameStore(backend, lock); await s2.load();
     await Promise.all([
-      s1.updateProfile((p) => buyItem(p, 'pink').profile),
-      s2.updateProfile((p) => buyItem(p, 'sky').profile),
+      s1.updateProfile((p) => buyItem(p, 'tiara').profile),
+      s2.updateProfile((p) => buyItem(p, 'flowers').profile),
     ]);
     const s3 = new GameStore(backend, null); await s3.load();
-    expect(Object.keys(s3.profile.owned).sort()).toEqual(['pink', 'sky']);
+    expect(Object.keys(s3.profile.owned).sort()).toEqual(['flowers', 'tiara']);
     expect(starBalance(s3.profile)).toBe(0);
   });
 });
@@ -161,11 +163,11 @@ describe('progresión', () => {
 describe('exportar / importar', () => {
   it('ida y vuelta conserva todo', async () => {
     const a = new GameStore(new MemoryBackend(), null); await a.load();
-    await a.updateProfile((p) => { p.legacyStars = 20; return buyItem(p, 'sky').profile; });
+    await a.updateProfile((p) => { p.legacyStars = 20; return buyItem(p, 'flowers').profile; });
     const text = a.exportText();
     const b = new GameStore(new MemoryBackend(), null); await b.load();
     expect(await b.importText(text)).toEqual({ ok: true });
-    expect(b.profile.owned.sky).toBeTruthy();
+    expect(b.profile.owned.flowers).toBeTruthy();
     expect(starBalance(b.profile)).toBe(12);
   });
   it('rechaza archivos modificados o ajenos', async () => {
@@ -187,9 +189,9 @@ describe('traer guardado pegado desde otra dirección web', () => {
     const r = await store.importLegacyText(JSON.stringify(LEGACY_PLAYER)); // como lo copia la consola: string entre comillas
     expect(r.ok).toBe(true);
     expect(store.profile.id).not.toBe(before);
-    expect(store.profile.owned.pink).toBeTruthy();
+    expect(store.profile.owned['legacy:pink']).toBeTruthy();
     expect(store.profile.outfits.luna.dress).toBe('lilac');
-    expect(starBalance(store.profile)).toBe(13 + 4 + 24 + 2 - 4 - 4 - 6);
+    expect(starBalance(store.profile)).toBe(13 + 4 + 24 + 2 - 4 - 6);
     expect(Object.keys(store.state.profiles)).toContain(before);
     const bad = await store.importLegacyText('{"hola":1}');
     expect(bad.ok).toBe(false);

@@ -80,7 +80,7 @@ Outfit for this first image: a worn, faded lilac dress with colorful sewn-on pat
 
 ### Sol — chat 3
 ```
-Character: SOL, a forest-guardian princess. Deep brown skin, long box braids with small pink beads, dark eyes, warm smile.
+Character: SOL, a forest-guardian princess. Fair skin, very long straight golden-blonde hair with a middle part, brown eyes, warm smile.
 Outfit for this first image: a worn, faded lilac dress with colorful sewn-on patches and an uneven hem. Humble but cute: this is the dress every adventure starts with. Simple brown shoes.
 ```
 → `sol__lilac.png`
@@ -210,13 +210,27 @@ Después, un mensaje por objeto: `Item: <descripción>`.
 
 ---
 
-## Lista para tachar (76 imágenes)
+## Qué hay en el juego y qué falta
 
-- Princesas (24): `luna__`, `mila__` y `sol__` + `lilac`, `pink`, `sky`, `forest`, `midnight`, `explorer`, `sunset`, `aurora`.
-- Héroes (24): `rayo__`, `cometa__` y `volcan__` + `pijama-capa`, `traje-rojo`, `traje-azul`, `traje-selva`, `traje-noche`, `traje-explorador`, `traje-volcan`, `traje-galaxia`.
-- Figuritas (28): las 4 tablas de arriba.
+En el juego solo se venden prendas que tienen imagen: lo dibujado a mano de antes ya no aparece.
 
-Si preferís ir de a poco, empezá por las 6 imágenes iniciales y 2 o 3 figuritas: con eso ya pruebo cómo quedan en el juego antes de hacer el resto.
+**Ya está**
+- Princesas: `luna__lilac`, `mila__lilac`, `luna__aurora`, `mila__aurora`, `sol__aurora`.
+- Héroes: `rayo__pijama-capa`, `cometa__pijama-capa`, `volcan__pijama-capa`, `rayo__traje-noche`, `cometa__traje-noche`, `volcan__traje-noche`.
+- Figuritas: `bow`, `tiara`, `flowers-crown`, `ruby`, `moon`, `star`, `wand`, `flowers`, `map`, `lantern`, `dragon`, `antifaz`, `casco-estelar`, `robot`. El mapa, el farol y el dragoncito se venden en los dos mundos.
+
+**Lo que más falta**
+1. `sol__lilac.png`, el vestido remendado inicial de Sol. Hasta que llegue, a Sol se la ve con el vestido aurora.
+2. Más trajes de héroe y más vestidos. Cada uno hace falta para los 3 personajes de su mundo, si no ese vestido no aparece para quien no lo tiene.
+3. Más máscaras, cascos y equipo de héroe: hoy hay 2 y 1.
+
+Para agregar una prenda nueva al catálogo basta con mandar la imagen y decir cómo se llama; el precio lo ponemos al sumarla.
+
+**Detalles para las próximas imágenes**
+- Mantener la misma pose y encuadre que las imágenes iniciales. Así coronas y accesorios caen en su lugar sin medir de nuevo.
+- Fondo blanco liso, sin resplandor ni halo de color alrededor del objeto. El farol y la tiara de luna se arreglaron al procesarlas, pero sin halo el borde queda más limpio.
+- Cascos y máscaras: con el hueco de la cara vacío (blanco), no pintado por dentro.
+- Accesorios de mano: de frente o apenas inclinados, sin mano dibujada.
 
 ---
 
@@ -231,6 +245,8 @@ Si preferís ir de a poco, empezá por las 6 imágenes iniciales y 2 o 3 figurit
 4. Figurita nueva: su ubicación ya está prevista en `ITEM_PLACE`. Se ajustan `scale`, `hold` o `sink` mirando una captura.
 5. `npx vitest run` comprueba que cada imagen corresponda a un personaje, vestido u objeto del catálogo.
 
-Si falta la imagen de un vestido o traje, ese personaje se ve con el dibujo vectorial (`Doll.tsx` / `Hero.tsx`). Si falta una figurita, el personaje en imagen se ve sin ese objeto puesto, y en la tienda queda la muestra de color.
+Si a un personaje le falta la imagen de un vestido, ese vestido no aparece en su vestidor, y si lo tiene puesto se lo ve con otra de sus ropas. El dibujo vectorial (`Doll.tsx` / `Hero.tsx`) queda solo por si una imagen no carga. Una prenda nueva se agrega a `CATALOG` en `src/state/wardrobe.ts`; las pruebas exigen que todo lo que se vende tenga imagen.
+
+Casos especiales en `scripts/arte.py`: `GLOW` deja semitransparente el resplandor pintado sobre el fondo, y `HOLLOW` vacía el hueco de la cara de un casco (se indica un punto dentro del hueco, en píxeles del original).
 
 Ojo con los diseños que se parecen demasiado a los de una marca, como un escudo redondo de anillos con una estrella. Si sale algo así, conviene regenerarlo con otra forma.

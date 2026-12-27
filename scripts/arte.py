@@ -39,11 +39,33 @@ ALPHA_ZERO = 248         # desde este valor hacia arriba, transparente
 HOLE_MIN_AREA = 300      # hueco blanco encerrado mínimo (en píxeles del original) para quitarlo
 HOLE_MIN_WHITE = 249
 
+# Figuritas con un resplandor pintado sobre el fondo blanco (farol, tiara de luna): el halo
+# claro unido al borde queda semitransparente en vez de volverse una mancha opaca.
+GLOW = {'lantern', 'moon', 'star'}
+GLOW_MIN = 110           # en el halo, mínimo de R,G,B más bajo que se considera resplandor
+# Partes que deben verse a través (el hueco de la cara del casco): semilla en píxeles del original.
+HOLLOW = {'casco-estelar': [(1000, 1250), (650, 900), (1350, 900)]}
 
-def cutout(img: Image.Image) -> Image.Image:
+
+def hollow(rgb: np.ndarray, seeds: list[tuple[int, int]]) -> np.ndarray:
+    """Región oscura alrededor de cada semilla (sin escaparse por los contornos finos)."""
+    lum = rgb.mean(axis=2)
+    out = np.zeros(lum.shape, bool)
+    for x, y in seeds:
+        ref = rgb[y, x]
+        close = (np.abs(rgb - ref).max(axis=2) < 70) & (lum < 170)
+        close = ndimage.binary_opening(close, iterations=6)
+        lab, _ = ndimage.label(close)
+        if lab[y, x]:
+            out |= ndimage.binary_dilation(lab == lab[y, x], iterations=2)
+    return out
+
+
+def cutout(img: Image.Image, name: str = '') -> Image.Image:
     rgb = np.asarray(img.convert('RGB')).astype(np.float32)
     mn = rgb.min(axis=2)
-    near_white = mn >= WHITE_CONNECT
+    glow = name in GLOW
+    near_white = (mn >= GLOW_MIN) & (rgb.max(axis=2) >= 232) if glow else mn >= WHITE_CONNECT
     labels, _ = ndimage.label(near_white)
     border = np.unique(np.concatenate([labels[0], labels[-1], labels[:, 0], labels[:, -1]]))
     bg = np.isin(labels, border[border > 0])
@@ -60,6 +82,11 @@ def cutout(img: Image.Image) -> Image.Image:
     band = ndimage.binary_dilation(bg, iterations=3)
     soft = np.clip((ALPHA_ZERO - mn) / (ALPHA_ZERO - ALPHA_FULL), 0, 1)
     alpha = np.where(band, soft, 1.0)
+    if glow:
+        halo = np.clip((ALPHA_ZERO - mn) / (ALPHA_ZERO - GLOW_MIN), 0, 1) * 0.85
+        alpha = np.where(bg, halo, alpha)
+    if name in HOLLOW:
+        alpha = np.where(hollow(rgb, HOLLOW[name]), 0.0, alpha)
     # Quitar el tinte blanco: c = (c_obs - (1 - a) * 255) / a
     a = alpha[..., None]
     safe = np.maximum(a, 1e-3)
@@ -77,7 +104,7 @@ def main() -> int:
         return 1
     for p in files:
         name = p.stem
-        im = cutout(Image.open(p))
+        im = cutout(Image.open(p), name)
         if '__' in name:
             im = im.resize(CHAR_SIZE, Image.LANCZOS)
             manifest['characters'][name] = list(im.size)

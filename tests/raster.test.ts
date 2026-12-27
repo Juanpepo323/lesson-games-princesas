@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ANCHORS, ITEM_PLACE, FRAME, placeSticker, rasterFor } from '../src/art/raster';
+import { ANCHORS, ITEM_PLACE, FRAME, hasDressArt, hasItemArt, placeSticker, rasterFor } from '../src/art/raster';
 import manifest from '../src/art/arte-manifest.json';
 import { CATALOG, DOLLS } from '../src/state/wardrobe';
 
@@ -18,21 +18,41 @@ describe('arte en imágenes', () => {
       expect(CATALOG.find((c) => c.id === id), id).toBeDefined();
       expect(ITEM_PLACE[id], id).toBeDefined();
     }
-    // Todo objeto con dibujo (no «Sin accesorio») tiene una ubicación prevista para cuando llegue su imagen.
-    for (const c of CATALOG) if (c.slot !== 'dress' && c.id !== 'none') expect(ITEM_PLACE[c.id], c.id).toBeDefined();
+    // Todo lo que está a la venta tiene imagen: las figuritas, la suya; los vestidos y trajes, al menos
+    // un personaje de su mundo con él (no quedan prendas con el dibujo vectorial viejo).
+    for (const c of CATALOG) {
+      if (c.id === 'none') continue;
+      if (c.slot === 'dress') expect(Object.keys(manifest.characters).some((k) => k.endsWith(`__${c.id}`)), c.id).toBe(true);
+      else expect(hasItemArt(c.id) && !!ITEM_PLACE[c.id], c.id).toBe(true);
+    }
+    // Cada personaje tiene imagen con el vestido o traje inicial de su mundo (salvo los que esperan la suya).
+    for (const d of DOLLS) expect(Object.keys(manifest.characters).some((k) => k.startsWith(`${d.id}__`)), d.id).toBe(true);
   });
 
-  it('con imagen del vestido usa el arte; sin imagen, el dibujo vectorial', () => {
+  it('usa la imagen del vestido; si al personaje le falta, lo muestra con otro de los suyos', () => {
     const art = rasterFor('luna', { dress: 'lilac', crown: 'tiara', extra: 'wand' });
     expect(art?.base).toMatch(/arte\/luna__lilac\.webp$/);
     expect(art?.front.map((s) => s.id).sort()).toEqual(['tiara', 'wand']);
-    expect(rasterFor('luna', { dress: 'aurora', crown: 'tiara', extra: 'wand' })).toBeNull();
-    // Una corona sin imagen todavía no se dibuja, pero el personaje sí.
-    expect(rasterFor('luna', { dress: 'lilac', crown: 'bow', extra: 'none' })?.front).toEqual([]);
+    expect(rasterFor('luna', { dress: 'aurora', crown: 'bow', extra: 'none' })?.base).toMatch(/luna__aurora\.webp$/);
+    // Sol todavía no tiene imagen con el vestido remendado: se la ve con el aurora.
+    expect(hasDressArt('sol', 'lilac')).toBe(false);
+    expect(rasterFor('sol', { dress: 'lilac', crown: 'bow', extra: 'none' })?.base).toMatch(/sol__aurora\.webp$/);
+    // Un objeto sin imagen no se dibuja, pero el personaje sí.
+    expect(rasterFor('luna', { dress: 'lilac', crown: 'sin-imagen', extra: 'none' })?.front).toEqual([]);
+  });
+
+  it('el casco deja la cara a la vista: el hueco queda a la altura de los ojos', () => {
+    for (const d of DOLLS) {
+      const a = ANCHORS[d.id];
+      const h = placeSticker('casco-estelar', a)!;
+      expect(h.width, d.id).toBeGreaterThanOrEqual(a.hairW);
+      expect(h.top, d.id).toBeLessThan(a.eyeY);
+      expect(h.top + h.height, d.id).toBeGreaterThan(a.eyeY);
+    }
   });
 
   it('la corona apoya sobre la cabeza y la varita queda en la mano, dentro del cuadro', () => {
-    const a = ANCHORS.luna!;
+    const a = ANCHORS.luna;
     const t = placeSticker('tiara', a)!;
     expect(t.top + t.height).toBeGreaterThan(a.crownBottom);
     expect(t.top + t.height).toBeLessThan(a.eyeY);

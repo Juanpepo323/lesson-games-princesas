@@ -233,3 +233,4 @@ button, input, select { font: inherit; }
 .char-raster .char-base { inset: 0; width: 100%; height: 100%; }
 .shop-item .swatch.has-art { background: rgba(255,255,255,0.9) !important; display: grid; place-items: center; overflow: hidden; }
 .shop-item .swatch.has-art img { max-width: 88%; max-height: 88%; }
+.shop-item .swatch.has-art.dress img { max-width: none; max-height: none; width: 100%; height: 100%; object-fit: cover; object-position: 50% 35%; }

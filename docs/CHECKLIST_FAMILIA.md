@@ -51,5 +51,5 @@ Marcá cada punto y anotá el equipo (por ejemplo «notebook Windows + Chrome»,
 - No hay corpus de voces infantiles reales: los porcentajes de `INFORME_VOZ.md` son de voz sintética.
 - Whisper no está entrenado para voces infantiles; con voz muy baja puede transcribir cualquier cosa (en la base: «and the phone» por «elephant»). El juego lo trata como «no se entendió» o incorrecto, nunca lo inventa como correcto.
 - En iPhone/Safari el modelo local puede ser lento; falta medirlo.
-- Las ilustraciones del vestidor son vectoriales simples; falta un arte más trabajado.
+- El vestidor usa solo ilustraciones en imagen; todavía hay pocas prendas por mundo (ver docs/ARTE_NANOBANANA.md, «Qué hay en el juego y qué falta»).
 - La prueba de nivel usa 2 preguntas por etapa: es una estimación rápida, no un examen. Si saltea de más, se puede repasar cualquier etapa salteada; si saltea de menos, las etapas se dominan rápido igual.

@@ -60,12 +60,12 @@ const browser = await pw.chromium.launch({ args: ['--use-fake-ui-for-media-strea
   await page.evaluate((legacy: string) => { localStorage.clear(); localStorage.setItem('loro-club/jugador/v2', legacy); localStorage.setItem('loro-club/narration/v1', 'false'); }, LEGACY);
   await page.reload();
 
-  await step('migración: conserva saldo (17 ganadas − 4 de pink = 13) y respaldo', async () => {
+  await step('migración: saldo (17 ganadas; el vestido rosa ya no existe y se devuelve) y respaldo', async () => {
     await page.waitForSelector('.who');
     await page.goto(`${BASE}#juegos`);
     await page.waitForSelector('.stars-pill');
     const pill = await page.textContent('.stars-pill');
-    assert(pill?.includes('13'), `saldo esperado 13, se vio «${pill}»`);
+    assert(pill?.includes('17'), `saldo esperado 17, se vio «${pill}»`);
     const backup = await page.evaluate(() => localStorage.getItem('reino-estrellas/respaldo/loro-club/jugador/v2'));
     assert(backup, 'falta respaldo');
     const still = await page.evaluate(() => localStorage.getItem('loro-club/jugador/v2'));
