@@ -75,6 +75,7 @@ TypeScript + React 19 + Vite. Sin framework de estado: `GameStore` (localStorage
 - `docs/ARQUITECTURA_VOZ.md`: máquina de estados, captura, VAD, motores y reglas de evaluación (el 70 %).
 - `docs/INFORME_VOZ.md`: resultados medidos, tamaños de muestra y lo que **no** se pudo ejecutar.
 - `docs/PROGRESION.md`: etapas, dominio, estrellas y la prueba de nivel.
+- `docs/ARTE_NANOBANANA.md`: prompts para generar el arte de los personajes y cómo se agrega al juego (`scripts/arte.py`).
 - `docs/MIGRACION.md`: cómo se conserva el progreso y el inventario de la versión anterior.
 - `docs/DESPLIEGUE.md`: publicar con https y el reconocimiento por servidor (`.env.example`).
 - `docs/CHECKLIST_FAMILIA.md`: lista de prueba manual y problemas pendientes.

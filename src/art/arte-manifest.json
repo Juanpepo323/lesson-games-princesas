@@ -1,0 +1,30 @@
+{
+  "characters": {
+    "cometa__pijama-capa": [
+      600,
+      900
+    ],
+    "luna__lilac": [
+      600,
+      900
+    ],
+    "mila__lilac": [
+      600,
+      900
+    ],
+    "rayo__pijama-capa": [
+      600,
+      900
+    ]
+  },
+  "items": {
+    "tiara": [
+      420,
+      253
+    ],
+    "wand": [
+      174,
+      420
+    ]
+  }
+}

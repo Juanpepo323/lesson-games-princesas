@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Character } from '../art/Character';
+import { artUrl, hasItemArt } from '../art/raster';
 import { CATALOG, WORLDS, dollInfo, dollsOf, fitsWorld, type Slot, type World } from '../state/wardrobe';
 import { starBalance } from '../state/schema';
 import { buyItem, equipItem } from '../state/store';
@@ -77,7 +78,9 @@ export function Wardrobe({ go }: { go: (p: string) => void }) {
               const worn = outfit[c.slot] === c.id;
               return (
                 <li key={c.id} className={`shop-item ${worn ? 'worn' : ''}`}>
-                  <span className="swatch" style={{ background: c.id === 'none' ? 'transparent' : `linear-gradient(135deg, ${c.colors[0]}, ${c.colors[1]})` }} aria-hidden="true" />
+                  {hasItemArt(c.id)
+                    ? <span className="swatch has-art" aria-hidden="true"><img src={artUrl(c.id)} alt="" /></span>
+                    : <span className="swatch" style={{ background: c.id === 'none' ? 'transparent' : `linear-gradient(135deg, ${c.colors[0]}, ${c.colors[1]})` }} aria-hidden="true" />}
                   <span className="item-text"><strong>{c.name}</strong><small>{c.description}</small></span>
                   <button className={`btn ${owned ? '' : 'primary'}`} disabled={busy || worn || (!owned && balance < c.price)} onClick={() => act(c.id)}
                     aria-label={worn ? `${c.name}: puesto` : owned ? `Ponerse ${c.name}` : `Comprar ${c.name} por ${c.price} estrellas`}>
