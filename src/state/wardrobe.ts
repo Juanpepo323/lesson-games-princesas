@@ -55,6 +55,8 @@ export const CATALOG: CatalogItem[] = [
   // Vestidos
   { id: 'lilac', slot: 'dress', name: 'Vestido remendado', price: 0, colors: ['#a99bb8', '#7e6f8e'], legacy: true, description: 'El de siempre: gastado, con parches. Todo viaje empieza así.' },
   { id: 'aurora', slot: 'dress', name: 'Vestido aurora', price: 12, colors: ['#7fd6c2', '#7a5cc9'], description: 'Tornasolado, con estrellitas y cintas de luz.' },
+  { id: 'rosa-brillo', slot: 'dress', name: 'Vestido rosa con moño', price: 12, colors: ['#f29cc2', '#d4558c'], description: 'Rosa con brillitos, corazones y un moño grande.' },
+  { id: 'celeste-estrellas', slot: 'dress', name: 'Vestido celeste estrellado', price: 12, colors: ['#a9d4f2', '#c9d2dc'], description: 'Celeste con estrellas plateadas y zapatos que brillan.' },
   // Coronas
   { id: 'head-none', slot: 'crown', name: 'Nada en la cabeza', price: 0, colors: ['#000000', '#000000'], world: 'both', description: 'Así, al natural.' },
   { id: 'bow', slot: 'crown', name: 'Moño', price: 2, colors: ['#d9534f', '#a33a37'], legacy: true, description: 'Un moño sencillo.' },
@@ -75,6 +77,9 @@ export const CATALOG: CatalogItem[] = [
   // Trajes
   { id: 'pijama-capa', slot: 'dress', world: 'heroes', name: 'Pijama con capa de toalla', price: 0, colors: ['#9fb3c8', '#e0883a'], description: 'El primero de todos: pijama y una toalla de capa. Todo héroe empieza así.' },
   { id: 'traje-noche', slot: 'dress', world: 'heroes', name: 'Traje de la noche', price: 12, colors: ['#2d3570', '#151a42'], description: 'Azul profundo con estrellas: para patrullar de noche.' },
+  { id: 'traje-rojo', slot: 'dress', world: 'heroes', name: 'Traje estrella', price: 12, colors: ['#d9453b', '#2d4f9e'], description: 'Rojo con una estrella dorada y capa azul.' },
+  { id: 'traje-azul', slot: 'dress', world: 'heroes', name: 'Traje eléctrico', price: 12, colors: ['#3f7fe0', '#f2c230'], description: 'Azul con rayos dorados que chispean.' },
+  { id: 'traje-volcan', slot: 'dress', world: 'heroes', name: 'Armadura volcánica', price: 12, colors: ['#3a3536', '#f2792e'], description: 'Roca negra con lava que brilla, y capa naranja.' },
   // Máscaras y cascos
   { id: 'antifaz', slot: 'crown', world: 'heroes', name: 'Antifaz de tela', price: 4, colors: ['#2b2b3a', '#d9453b'], description: 'Con tiras que flamean al correr.' },
   { id: 'casco-estelar', slot: 'crown', world: 'heroes', name: 'Casco alado', price: 22, colors: ['#ffd84d', '#e09b00'], description: 'Dorado, con alas y una estrella.' },

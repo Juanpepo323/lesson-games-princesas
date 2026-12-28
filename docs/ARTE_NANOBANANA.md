@@ -215,8 +215,8 @@ Después, un mensaje por objeto: `Item: <descripción>`.
 En el juego solo se venden prendas que tienen imagen: lo dibujado a mano de antes ya no aparece.
 
 **Ya está**
-- Princesas: `luna__lilac`, `mila__lilac`, `luna__aurora`, `mila__aurora`, `sol__aurora`.
-- Héroes: `rayo__pijama-capa`, `cometa__pijama-capa`, `volcan__pijama-capa`, `rayo__traje-noche`, `cometa__traje-noche`, `volcan__traje-noche`.
+- Princesas: `lilac` (Luna y Mila) y, para las tres, `aurora`, `rosa-brillo` (vestido rosa con moño) y `celeste-estrellas` (vestido celeste estrellado).
+- Héroes, para los tres: `pijama-capa`, `traje-noche`, `traje-rojo` (traje estrella), `traje-azul` (traje eléctrico) y `traje-volcan` (armadura volcánica).
 - Figuritas: `bow`, `tiara`, `flowers-crown`, `ruby`, `moon`, `star`, `wand`, `flowers`, `map`, `lantern`, `dragon`, `antifaz`, `casco-estelar`, `robot`. El mapa, el farol y el dragoncito se venden en los dos mundos.
 
 **Lo que más falta**
@@ -228,7 +228,7 @@ Para agregar una prenda nueva al catálogo basta con mandar la imagen y decir c�
 
 **Detalles para las próximas imágenes**
 - Mantener la misma pose y encuadre que las imágenes iniciales. Así coronas y accesorios caen en su lugar sin medir de nuevo.
-- Fondo blanco liso, sin resplandor ni halo de color alrededor del objeto. El farol y la tiara de luna se arreglaron al procesarlas, pero sin halo el borde queda más limpio.
+- Fondo blanco liso, sin resplandor ni halo de color alrededor del objeto. El farol, la tiara de luna y las chispas del traje eléctrico se arreglaron al procesarlas, pero sin halo el borde queda más limpio.
 - Cascos y máscaras: con el hueco de la cara vacío (blanco), no pintado por dentro.
 - Accesorios de mano: de frente o apenas inclinados, sin mano dibujada.
 

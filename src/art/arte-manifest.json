@@ -4,7 +4,19 @@
       600,
       900
     ],
+    "cometa__traje-azul": [
+      600,
+      900
+    ],
     "cometa__traje-noche": [
+      600,
+      900
+    ],
+    "cometa__traje-rojo": [
+      600,
+      900
+    ],
+    "cometa__traje-volcan": [
       600,
       900
     ],
@@ -12,7 +24,15 @@
       600,
       900
     ],
+    "luna__celeste-estrellas": [
+      600,
+      900
+    ],
     "luna__lilac": [
+      600,
+      900
+    ],
+    "luna__rosa-brillo": [
       600,
       900
     ],
@@ -20,7 +40,15 @@
       600,
       900
     ],
+    "mila__celeste-estrellas": [
+      600,
+      900
+    ],
     "mila__lilac": [
+      600,
+      900
+    ],
+    "mila__rosa-brillo": [
       600,
       900
     ],
@@ -28,7 +56,19 @@
       600,
       900
     ],
+    "rayo__traje-azul": [
+      600,
+      900
+    ],
     "rayo__traje-noche": [
+      600,
+      900
+    ],
+    "rayo__traje-rojo": [
+      600,
+      900
+    ],
+    "rayo__traje-volcan": [
       600,
       900
     ],
@@ -36,11 +76,31 @@
       600,
       900
     ],
+    "sol__celeste-estrellas": [
+      600,
+      900
+    ],
+    "sol__rosa-brillo": [
+      600,
+      900
+    ],
     "volcan__pijama-capa": [
       600,
       900
     ],
+    "volcan__traje-azul": [
+      600,
+      900
+    ],
     "volcan__traje-noche": [
+      600,
+      900
+    ],
+    "volcan__traje-rojo": [
+      600,
+      900
+    ],
+    "volcan__traje-volcan": [
       600,
       900
     ]

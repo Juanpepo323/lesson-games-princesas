@@ -41,7 +41,7 @@ HOLE_MIN_WHITE = 249
 
 # Figuritas con un resplandor pintado sobre el fondo blanco (farol, tiara de luna): el halo
 # claro unido al borde queda semitransparente en vez de volverse una mancha opaca.
-GLOW = {'lantern', 'moon', 'star'}
+GLOW = {'lantern', 'moon', 'star', 'rayo__traje-azul', 'cometa__traje-azul', 'volcan__traje-azul'}
 GLOW_MIN = 110           # en el halo, mínimo de R,G,B más bajo que se considera resplandor
 # Partes que deben verse a través (el hueco de la cara del casco): semilla en píxeles del original.
 HOLLOW = {'casco-estelar': [(1000, 1250), (650, 900), (1350, 900)]}
