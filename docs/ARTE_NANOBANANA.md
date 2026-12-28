@@ -215,14 +215,13 @@ Después, un mensaje por objeto: `Item: <descripción>`.
 En el juego solo se venden prendas que tienen imagen: lo dibujado a mano de antes ya no aparece.
 
 **Ya está**
-- Princesas: `lilac` (Luna y Mila) y, para las tres, `aurora`, `rosa-brillo` (vestido rosa con moño) y `celeste-estrellas` (vestido celeste estrellado).
-- Héroes, para los tres: `pijama-capa`, `traje-noche`, `traje-rojo` (traje estrella), `traje-azul` (traje eléctrico) y `traje-volcan` (armadura volcánica).
-- Figuritas: `bow`, `tiara`, `flowers-crown`, `ruby`, `moon`, `star`, `wand`, `flowers`, `map`, `lantern`, `dragon`, `antifaz`, `casco-estelar`, `robot`. El mapa, el farol y el dragoncito se venden en los dos mundos.
+- Princesas: `lilac` (Luna y Mila) y, para las tres, `aurora`, `rosa-brillo` (vestido rosa con moño), `celeste-estrellas` (vestido celeste estrellado) y `exploradora`.
+- Héroes, para los tres: `pijama-capa`, `traje-noche`, `traje-rojo` (traje estrella), `traje-azul` (traje eléctrico), `traje-volcan` (armadura volcánica) y `traje-explorador`.
+- Figuritas: `bow`, `tiara`, `flowers-crown`, `ruby`, `moon`, `star`, `wand`, `flowers`, `map`, `lantern`, `dragon`, `sombrero-safari`, `casco-piloto`, `bolso`, `brujula`, `buho`, `perro-capa`, `antifaz`, `antifaz-carton`, `vincha-rayo`, `casco-estelar`, `comunicador`, `robot`. Los de exploración, los animales, el mapa y el farol se venden en los dos mundos.
 
 **Lo que más falta**
 1. `sol__lilac.png`, el vestido remendado inicial de Sol. Hasta que llegue, a Sol se la ve con el vestido aurora.
 2. Más trajes de héroe y más vestidos. Cada uno hace falta para los 3 personajes de su mundo, si no ese vestido no aparece para quien no lo tiene.
-3. Más máscaras, cascos y equipo de héroe: hoy hay 2 y 1.
 
 Para agregar una prenda nueva al catálogo basta con mandar la imagen y decir cómo se llama; el precio lo ponemos al sumarla.
 
@@ -247,6 +246,6 @@ Para agregar una prenda nueva al catálogo basta con mandar la imagen y decir c�
 
 Si a un personaje le falta la imagen de un vestido, ese vestido no aparece en su vestidor, y si lo tiene puesto se lo ve con otra de sus ropas. El dibujo vectorial (`Doll.tsx` / `Hero.tsx`) queda solo por si una imagen no carga. Una prenda nueva se agrega a `CATALOG` en `src/state/wardrobe.ts`; las pruebas exigen que todo lo que se vende tenga imagen.
 
-Casos especiales en `scripts/arte.py`: `GLOW` deja semitransparente el resplandor pintado sobre el fondo, y `HOLLOW` vacía el hueco de la cara de un casco (se indica un punto dentro del hueco, en píxeles del original).
+Casos especiales en `scripts/arte.py`: `GLOW` deja semitransparente el resplandor pintado sobre el fondo, y `HOLLOW` vacía el hueco de la cara de un casco (se indica un punto dentro del hueco, en píxeles del original). Si el hueco es del mismo color que el casco, `HOLLOW_POLY` lo marca con un polígono.
 
 Ojo con los diseños que se parecen demasiado a los de una marca, como un escudo redondo de anillos con una estrella. Si sale algo así, conviene regenerarlo con otra forma.

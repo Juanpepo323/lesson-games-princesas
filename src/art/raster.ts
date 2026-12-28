@@ -63,10 +63,19 @@ export const ITEM_PLACE: Record<string, { place: Place; scale: number; hold?: nu
   map: { place: 'hand', scale: 0.95, hold: 0.55 },
   lantern: { place: 'hand', scale: 1.2, hold: 0.06 },
   dragon: { place: 'ground', scale: 1.5 },
+  'sombrero-safari': { place: 'helmet', scale: 1.3, eyeAt: 1.05 },
+  'casco-piloto': { place: 'helmet', scale: 1.15, eyeAt: 0.52 },
+  bolso: { place: 'hand2', scale: 1.0, hold: 0.25 },
+  brujula: { place: 'hand', scale: 0.75, hold: 0.5 },
+  buho: { place: 'shoulder', scale: 0.85 },
+  'perro-capa': { place: 'ground', scale: 1.3 },
   // Superhéroes
   antifaz: { place: 'eyes', scale: 1.3 },
   'casco-estelar': { place: 'helmet', scale: 1.22, eyeAt: 0.6 },
   robot: { place: 'ground', scale: 1.6 },
+  'antifaz-carton': { place: 'eyes', scale: 1.3 },
+  'vincha-rayo': { place: 'helmet', scale: 0.85, eyeAt: 1.0 },
+  comunicador: { place: 'hand2', scale: 0.75, hold: 0.55 },
 };
 
 const M = manifest as { characters: Record<string, number[]>; items: Record<string, number[]> };

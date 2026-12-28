@@ -8,6 +8,10 @@
       600,
       900
     ],
+    "cometa__traje-explorador": [
+      600,
+      900
+    ],
     "cometa__traje-noche": [
       600,
       900
@@ -28,6 +32,10 @@
       600,
       900
     ],
+    "luna__exploradora": [
+      600,
+      900
+    ],
     "luna__lilac": [
       600,
       900
@@ -44,6 +52,10 @@
       600,
       900
     ],
+    "mila__exploradora": [
+      600,
+      900
+    ],
     "mila__lilac": [
       600,
       900
@@ -57,6 +69,10 @@
       900
     ],
     "rayo__traje-azul": [
+      600,
+      900
+    ],
+    "rayo__traje-explorador": [
       600,
       900
     ],
@@ -80,6 +96,10 @@
       600,
       900
     ],
+    "sol__exploradora": [
+      600,
+      900
+    ],
     "sol__rosa-brillo": [
       600,
       900
@@ -89,6 +109,10 @@
       900
     ],
     "volcan__traje-azul": [
+      600,
+      900
+    ],
+    "volcan__traje-explorador": [
       600,
       900
     ],
@@ -106,17 +130,41 @@
     ]
   },
   "items": {
+    "antifaz-carton": [
+      420,
+      166
+    ],
     "antifaz": [
       420,
       136
+    ],
+    "bolso": [
+      374,
+      420
     ],
     "bow": [
       420,
       364
     ],
+    "brujula": [
+      314,
+      420
+    ],
+    "buho": [
+      323,
+      420
+    ],
     "casco-estelar": [
       420,
       346
+    ],
+    "casco-piloto": [
+      346,
+      420
+    ],
+    "comunicador": [
+      292,
+      420
     ],
     "dragon": [
       420,
@@ -142,6 +190,10 @@
       420,
       267
     ],
+    "perro-capa": [
+      372,
+      420
+    ],
     "robot": [
       391,
       420
@@ -150,11 +202,19 @@
       420,
       287
     ],
+    "sombrero-safari": [
+      420,
+      284
+    ],
     "star": [
       420,
       235
     ],
     "tiara": [
+      420,
+      253
+    ],
+    "vincha-rayo": [
       420,
       253
     ],

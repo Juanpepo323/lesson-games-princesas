@@ -23,7 +23,7 @@ import sys
 from pathlib import Path
 
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageDraw
 from scipy import ndimage
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -41,10 +41,13 @@ HOLE_MIN_WHITE = 249
 
 # Figuritas con un resplandor pintado sobre el fondo blanco (farol, tiara de luna): el halo
 # claro unido al borde queda semitransparente en vez de volverse una mancha opaca.
-GLOW = {'lantern', 'moon', 'star', 'rayo__traje-azul', 'cometa__traje-azul', 'volcan__traje-azul'}
+GLOW = {'lantern', 'moon', 'star', 'rayo__traje-azul', 'cometa__traje-azul', 'volcan__traje-azul', 'comunicador', 'vincha-rayo'}
 GLOW_MIN = 110           # en el halo, mínimo de R,G,B más bajo que se considera resplandor
 # Partes que deben verse a través (el hueco de la cara del casco): semilla en píxeles del original.
 HOLLOW = {'casco-estelar': [(1000, 1250), (650, 900), (1350, 900)]}
+# Cuando el hueco es del mismo color que el resto (gorro de cuero), se marca con un polígono.
+HOLLOW_POLY = {'casco-piloto': [(686, 941), (1326, 941), (1300, 1040), (1284, 1227), (1196, 1290), (1004, 1326),
+                                (811, 1290), (733, 1227), (718, 1040)]}
 
 
 def hollow(rgb: np.ndarray, seeds: list[tuple[int, int]]) -> np.ndarray:
@@ -87,6 +90,10 @@ def cutout(img: Image.Image, name: str = '') -> Image.Image:
         alpha = np.where(bg, halo, alpha)
     if name in HOLLOW:
         alpha = np.where(hollow(rgb, HOLLOW[name]), 0.0, alpha)
+    if name in HOLLOW_POLY:
+        poly = Image.new('L', img.size, 0)
+        ImageDraw.Draw(poly).polygon(HOLLOW_POLY[name], fill=255)
+        alpha = np.where(np.asarray(poly) > 0, 0.0, alpha)
     # Quitar el tinte blanco: c = (c_obs - (1 - a) * 255) / a
     a = alpha[..., None]
     safe = np.maximum(a, 1e-3)
